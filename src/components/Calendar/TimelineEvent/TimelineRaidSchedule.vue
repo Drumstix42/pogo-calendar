@@ -133,6 +133,10 @@ withDefaults(defineProps<Props>(), {
     text-shadow: none;
 }
 
+[data-bs-theme='dark'] .schedule-label {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+}
+
 /* Event-wide sections stand out in the event's color (--event-color from the card); the shadow keeps
    light colors readable */
 .schedule-section-header.is-event-wide .schedule-label {

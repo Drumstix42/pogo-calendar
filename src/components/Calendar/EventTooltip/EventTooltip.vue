@@ -136,7 +136,7 @@
                 />
             </div>
 
-            <div v-if="!event._isGrouped && spawnScheduleSections.length" class="raid-boss-tiers">
+            <div v-if="!event._isGrouped && spawnScheduleSections.length" class="raid-boss-tiers spawn-schedule">
                 <div class="schedule-day-section">
                     <div class="schedule-day-header">Spawns</div>
 
@@ -296,12 +296,24 @@ const campfireDay = computed(() =>
     margin-bottom: 0.7rem;
 }
 
+/* Day header + its sections, spaced like the timeline's schedule */
+.schedule-day-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+}
+
+/* Separates the schedule from the bonuses box above it */
+.spawn-schedule {
+    margin-top: 0.6rem;
+}
+
 .event-day-label {
     font-size: 0.75rem;
-    font-weight: 600;
+    font-weight: 300;
     line-height: 1.2;
     color: color-mix(in srgb, var(--bs-body-color) 65%, transparent);
-    margin: -0.5rem 0 0.4rem;
+    margin: -0.5rem 0 0.7rem;
 }
 
 .parent-event-name {
@@ -328,7 +340,7 @@ const campfireDay = computed(() =>
     line-height: 1.5;
     letter-spacing: 0.05em;
     color: color-mix(in srgb, var(--bs-body-color) 82%, transparent);
-    padding: 0 0.1rem;
+    padding: 0.15rem 0.1rem;
     position: sticky;
     top: 0;
     z-index: 11;

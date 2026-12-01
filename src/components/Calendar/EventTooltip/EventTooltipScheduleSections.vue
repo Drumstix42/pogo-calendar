@@ -78,11 +78,17 @@ const eventColor = computed(() => eventTypeColors.getEventTypeColor(props.eventT
 </script>
 
 <style scoped>
+/* Spacing matches the timeline's schedule (TimelineRaidSchedule) */
 .schedule-section {
     display: flex;
     flex-direction: column;
-    gap: 0.15rem;
-    margin-bottom: 0.1rem;
+    gap: 0.35rem;
+    padding: 0.1rem 0.2rem;
+}
+
+.schedule-section + .schedule-section {
+    padding-top: 0.35rem;
+    margin-top: 0.05rem;
 }
 
 .schedule-section-header {
