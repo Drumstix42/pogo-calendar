@@ -1,8 +1,8 @@
 <template>
     <div v-for="section in sections" :key="section.id" class="schedule-section">
-        <div class="schedule-section-header" :class="{ 'is-all-day': section.isAllDay }">
+        <div class="schedule-section-header" :class="{ 'is-event-wide': section.isEventWide }" :style="{ '--event-color': eventColor }">
             <template v-if="labelMode === 'fallback'">
-                <span class="schedule-label" :style="labelStyle(section.isAllDay)">{{ section.label || fallbackLabel(section.isAllDay) }}</span>
+                <span class="schedule-label">{{ section.label || fallbackLabel(section.isAllDay) }}</span>
                 <span v-if="section.time" class="schedule-time">
                     {{ targetDayName ? `${targetDayName} · ${section.time}` : section.time }}
                 </span>
@@ -12,11 +12,21 @@
                 <span v-if="section.time" class="schedule-time">{{ section.time }}</span>
             </template>
         </div>
-        <RaidTierGroupImages :groups="section.tierGroups" :height="height" :event-type="eventType" :effect="effect" :use-animated="useAnimated" />
+        <RaidTierGroupImages
+            :groups="section.tierGroups"
+            :height="height"
+            :event-type="eventType"
+            :effect="effect"
+            :use-animated="useAnimated"
+            :show-c-p="showCP"
+        />
     </div>
 </template>
 
 <script setup lang="ts">
+import { computed } from 'vue';
+
+import { useEventTypeColorsStore } from '@/stores/eventTypeColors';
 import { type SpriteEffect } from '@/utils/eventPokemon';
 import { type EventTypeKey } from '@/utils/eventTypes';
 import { type RaidTierGroupWithImages } from '@/utils/raidTierGroups';
@@ -29,22 +39,31 @@ interface ScheduleSectionItem {
     labelText?: string;
     time?: string;
     isAllDay: boolean;
+    isEventWide?: boolean;
     tierGroups: RaidTierGroupWithImages[];
 }
 
 interface Props {
     sections: ScheduleSectionItem[] | null | undefined;
-    // 'fallback': derive label text + inline color (single/grouped, day-name aware).
-    // 'plain': render pre-formatted `labelText`, color via `.is-all-day` CSS only (multi-day schedule).
+    // 'fallback': derive label text (single/grouped, day-name aware).
+    // 'plain': render pre-formatted `labelText` (multi-day schedule).
     labelMode: 'fallback' | 'plain';
     targetDayName?: string;
     height: number;
     eventType: EventTypeKey;
     effect?: SpriteEffect;
     useAnimated: boolean;
+    // Off for wild spawns: their levels vary, so a hundo CP doesn't apply
+    showCP?: boolean;
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+    targetDayName: undefined,
+    effect: undefined,
+    showCP: true,
+});
+
+const eventTypeColors = useEventTypeColorsStore();
 
 function fallbackLabel(isAllDay: boolean): string {
     if (isAllDay) {
@@ -54,19 +73,8 @@ function fallbackLabel(isAllDay: boolean): string {
     return props.targetDayName ? `Scheduled (${props.targetDayName})` : 'Scheduled';
 }
 
-function labelStyle(isAllDay: boolean) {
-    if (isAllDay) {
-        return {
-            color: '#2b9a47',
-            borderBottomColor: 'rgba(43, 154, 71, 0.45)',
-        };
-    }
-
-    return {
-        color: '#3f86cc',
-        borderBottomColor: 'rgba(63, 134, 204, 0.46)',
-    };
-}
+// Grouped tooltips mix events, so each section list takes its own event type's (customizable) color
+const eventColor = computed(() => eventTypeColors.getEventTypeColor(props.eventType));
 </script>
 
 <style scoped>
@@ -108,9 +116,15 @@ function labelStyle(isAllDay: boolean) {
     text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
-.schedule-section-header.is-all-day .schedule-label {
-    color: color-mix(in srgb, #0f5132 88%, var(--bs-body-color));
-    border-bottom-color: color-mix(in srgb, #198754 40%, transparent);
+/* Event-wide sections stand out in the event's color; the shadow keeps light colors readable */
+.schedule-section-header.is-event-wide .schedule-label {
+    color: var(--event-color);
+    border-bottom-color: color-mix(in srgb, var(--event-color) 45%, transparent);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+[data-bs-theme='dark'] .schedule-section-header.is-event-wide .schedule-label {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .schedule-time {

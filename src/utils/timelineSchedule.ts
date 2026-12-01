@@ -1,4 +1,5 @@
-import { EVENT_WIDE_RAIDS_LABEL, getEventWideRaidBosses, parseTimeStartSortKey } from './eventRaidHours';
+import { EVENT_WIDE_RAIDS_LABEL, EVENT_WIDE_SECTION_ID, getEventWideRaidBosses, parseTimeStartSortKey } from './eventRaidHours';
+import { buildSpawnScheduleSectionsWithImages, spawnScheduleReplacesInlineSprites } from './eventSpawnSchedule';
 import type { PogoEvent, PokemonBoss, RaidScheduleEntry } from './eventTypes';
 import { buildRaidTierGroupsWithImages, buildTierGroupsFromBosses, sortTierLabel } from './raidTierGroups';
 
@@ -36,6 +37,7 @@ export function buildTimelineScheduleDaySectionsWithTierGroups(
         labelText: string;
         time?: string;
         isAllDay: boolean;
+        isEventWide: boolean;
         sortKey: number;
         tierGroups: NonNullable<ReturnType<typeof buildRaidTierGroupsWithImages>>;
     };
@@ -82,6 +84,7 @@ export function buildTimelineScheduleDaySectionsWithTierGroups(
             labelText,
             time,
             isAllDay,
+            isEventWide: id === EVENT_WIDE_SECTION_ID,
             sortKey: isAllDay ? -1 : parseTimeStartSortKey(time),
             tierGroups: tierGroupsWithImages,
         });
@@ -124,7 +127,7 @@ export function buildTimelineScheduleDaySectionsWithTierGroups(
     if (includeEventWideBosses) {
         appendScheduleSection(
             ensureDaySection(EVENT_WIDE_RAIDS_LABEL, raidSchedule.length),
-            'event-wide',
+            EVENT_WIDE_SECTION_ID,
             'All Days',
             undefined,
             true,
@@ -221,6 +224,23 @@ export function buildCollapsedScheduleDayGroups(event: PogoEvent) {
             };
         })
         .filter(daySection => daySection.images.length > 0);
+}
+
+/**
+ * Spawn-schedule counterpart of {@link buildCollapsedScheduleDayGroups}, for events whose sprites are
+ * their spawns (see spawnScheduleReplacesInlineSprites): one compact row per dated spawn list.
+ */
+export function buildCollapsedSpawnDayGroups(event: PogoEvent) {
+    const sections = buildSpawnScheduleSectionsWithImages(event, false);
+    if (!spawnScheduleReplacesInlineSprites(event, sections.length)) {
+        return undefined;
+    }
+
+    return sections.map(section => ({
+        id: section.id,
+        date: section.time ? `${section.labelText} · ${section.time}` : section.labelText,
+        images: section.tierGroups.flatMap(group => group.images),
+    }));
 }
 
 // One day's compact, deduped boss list for the collapsed (non-active) timeline card.

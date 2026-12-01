@@ -65,6 +65,29 @@ export interface EventBonusGroup {
     notes: string[];
 }
 
+/**
+ * A time window parsed from page text. Dates are wall-clock strings that may omit the year
+ * ("December 4", "Saturday, December 12, 2026"); null dates with `everyDay` mean every event day.
+ */
+export interface EventScheduleWindow {
+    startDate: string | null;
+    startTime: string | null;
+    endDate: string | null;
+    endTime: string | null;
+    allDay: boolean;
+    everyDay: boolean;
+}
+
+/** One list from the event page's spawns section; an empty `schedule` means it runs the whole event. */
+export interface EventSpawnGroup {
+    title: string | null;
+    subtitle: string | null;
+    description: string | null;
+    schedule: EventScheduleWindow[];
+    pokemon: PokemonBoss[];
+    notes: string[];
+}
+
 /** A titled group of daily-discovery bonus lines (a single day can stack multiple groups). */
 export interface SeasonDailyBonusGroup {
     title: string | null;
@@ -144,6 +167,7 @@ export interface PogoEvent {
         communityday?: CommunityDayData;
         maxbattles?: MaxBattlesData;
         bonuses?: EventBonusGroup[];
+        spawns?: EventSpawnGroup[];
         season?: SeasonData;
         // Plain-text bonus lines for generated raid-hour sub-events (distinct from `bonuses`).
         raidHourBonuses?: string[];

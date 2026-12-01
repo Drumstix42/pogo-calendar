@@ -2,6 +2,7 @@ import dayjs from 'dayjs';
 import customParseFormat from 'dayjs/plugin/customParseFormat';
 import utc from 'dayjs/plugin/utc';
 
+import { parseEventDate } from './eventDate';
 import type { PogoEvent, PokemonBoss, RaidScheduleEntry } from './eventTypes';
 
 dayjs.extend(utc);
@@ -13,10 +14,13 @@ dayjs.extend(customParseFormat);
  * 1. "Monday, November 10" - Full date with day of week
  * 2. "Monday" - Just day of week (find within parent event's date range)
  * 3. "April 1" - Month and day (year inferred from parent event start)
+ * A trailing year ("Saturday, December 12, 2026") is ignored; the year is always inferred.
  */
 export function parseRaidScheduleDate(dateString: string, parentEventStart: string, parentEventEnd: string): dayjs.Dayjs | null {
-    const parentStart = dayjs.utc(parentEventStart).local();
-    const parentEnd = dayjs.utc(parentEventEnd).local();
+    // Schedule dates are wall-clock days on the event's own calendar, so the parent's dates must stay
+    // wall-clock too (no manual offset) - parsing a "local time" string as UTC can shift it a day.
+    const parentStart = parseEventDate(parentEventStart);
+    const parentEnd = parseEventDate(parentEventEnd);
     const parentYear = parentStart.year();
 
     // Try parsing full date format: "Monday, November 10"
@@ -237,6 +241,8 @@ export function getRaidScheduleBossesForDate(parentEvent: PogoEvent, targetDate:
 
 /** Section/day label for {@link getEventWideRaidBosses} in detailed schedule views. */
 export const EVENT_WIDE_RAIDS_LABEL = 'Throughout Event';
+// Section id for the event-wide bosses in schedule views (styled in the event's color)
+export const EVENT_WIDE_SECTION_ID = 'event-wide';
 
 /**
  * Bosses in the event's overall list that no schedule day mentions - e.g. Wild Area's event-long

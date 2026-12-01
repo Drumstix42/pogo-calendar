@@ -24,7 +24,7 @@ import {
     getSpriteUrl,
 } from './eventSprite';
 import { getRaidSubType } from './eventSubtype';
-import { type PogoEvent } from './eventTypes';
+import { type PogoEvent, type PokemonBoss } from './eventTypes';
 import { getGigantamaxSpriteUrl, getPokemonId, hasSplitMegaXYForms } from './pokemonMapper.ts';
 import { buildTierGroupsFromBosses, getHighestTierBosses } from './raidTierGroups';
 import { getSuperMegaShieldCount } from './superMegaShields';
@@ -204,6 +204,23 @@ function resolveNamedPokemonImage(
     return getSpriteUrl(parsed.pokemonName, parsed.suffix, options, fallbackImage);
 }
 
+/**
+ * Sprites for a feed's named spawn list: our own sprite first, the feed image as fallback. The feed's
+ * spawn images are LeekDuck's uncropped icons, which render much smaller than our sprites.
+ */
+export function getSpawnImages(spawns: PokemonBoss[], options?: PokemonImageOptions): PokemonImageData[] {
+    return spawns
+        .filter(spawn => spawn.name)
+        .map(spawn => {
+            const parsed = parsePokemonNameAndSuffix(spawn.name);
+            const fallbackImage = spawn.image || null;
+            return {
+                name: spawn.name,
+                imageUrl: parsed ? resolveNamedPokemonImage(spawn.name, parsed, options, fallbackImage) : fallbackImage,
+            };
+        });
+}
+
 // Spotlight hours (and spotlight sub-events) - prefer structured spotlight payloads, then title parsing.
 export function resolveSpotlightImages(event: EventWithExtraData, options?: PokemonImageOptions): PokemonImageData[] | null {
     const images: PokemonImageData[] = [];
@@ -247,17 +264,7 @@ export function resolveSpotlightImages(event: EventWithExtraData, options?: Poke
 export function resolveCommunityDayImages(event: EventWithExtraData, options?: PokemonImageOptions): PokemonImageData[] | null {
     const spawns = event.extraData.communityday?.spawns;
     if (spawns) {
-        const images: PokemonImageData[] = [];
-
-        for (const spawn of spawns) {
-            if (spawn.name) {
-                const parsed = parsePokemonNameAndSuffix(spawn.name);
-                const fallbackImage = spawn.image || null;
-                const spriteUrl = parsed ? resolveNamedPokemonImage(spawn.name, parsed, options, fallbackImage) : fallbackImage;
-                images.push({ name: spawn.name, imageUrl: spriteUrl });
-            }
-        }
-
+        const images = getSpawnImages(spawns, options);
         if (images.length > 0) {
             return images;
         }

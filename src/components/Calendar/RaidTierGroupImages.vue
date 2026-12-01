@@ -9,7 +9,7 @@
                 :height="height"
                 :use-animated="useAnimated"
                 :show-tooltip="true"
-                :show-c-p="true"
+                :show-c-p="showCP"
                 :event-type="eventType"
                 :effect="effect"
             />
@@ -31,9 +31,13 @@ interface Props {
     eventType: EventTypeKey;
     effect?: SpriteEffect;
     useAnimated: boolean;
+    showCP?: boolean;
 }
 
-defineProps<Props>();
+withDefaults(defineProps<Props>(), {
+    effect: undefined,
+    showCP: true,
+});
 </script>
 
 <style scoped>

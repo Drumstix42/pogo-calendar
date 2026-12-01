@@ -7,7 +7,7 @@ import { useEventFilterStore } from '@/stores/eventFilter';
 import { useEventsStore } from '@/stores/events';
 import { type CalendarDayCell } from '@/utils/calendarGrid';
 import { parseEventDate } from '@/utils/eventDate';
-import { isMajorCalendarEventType } from '@/utils/eventMajor';
+import { isDailyProjectedEvent } from '@/utils/eventMajor';
 import { getRaidSubType, getRaidSubTypePriority } from '@/utils/eventSubtype';
 import { type PogoEvent, getEventTypeInfo } from '@/utils/eventTypes';
 
@@ -187,9 +187,9 @@ export function useCalendarGridSlots(getCalendarDays: () => CalendarDayCell[]) {
 
         return eventsStore.processedEvents
             .filter(event => {
-                if (isMajorCalendarEventType(event.eventType)) return false;
-
                 const metadata = eventsStore.eventMetadata[event.eventID];
+                if (isDailyProjectedEvent(event, metadata)) return false;
+
                 const eventStart = (metadata?.barStartDate ?? parseEventDate(event.start, calendarSettings.manualTimeOffsetHours)).startOf('day');
                 const eventEnd = (metadata?.endDate ?? parseEventDate(event.end, calendarSettings.manualTimeOffsetHours)).startOf('day');
 

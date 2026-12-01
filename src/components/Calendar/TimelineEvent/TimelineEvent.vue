@@ -105,6 +105,15 @@
                     :event-type="event.eventType"
                     :effect="spriteEffect"
                 />
+
+                <TimelineRaidSchedule
+                    v-if="spawnScheduleDaySections"
+                    :day-sections="spawnScheduleDaySections"
+                    :default-tier-groups="null"
+                    :event-type="event.eventType"
+                    :effect="spriteEffect"
+                    :show-c-p="false"
+                />
             </div>
 
             <div v-if="props.isActive && event.link && !event._isGrouped" class="event-bottom-link">
@@ -173,6 +182,7 @@ const {
     parentEventName,
     pokemonCount,
     collapsedScheduleDayGroups,
+    spawnScheduleDaySections,
     spriteEffect,
     defaultTierGroupsWithImages,
     timelineScheduleDaySectionsWithTierGroups,

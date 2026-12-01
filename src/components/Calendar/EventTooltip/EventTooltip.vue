@@ -74,11 +74,12 @@
                         <EventTypeTags :event="event" />
                         <div v-if="event.extraData?.parentEventId" class="parent-event-name">{{ parentEventName }}</div>
                         <div class="grouped-event-name">{{ formatEventName(event.name) }}</div>
+                        <div v-if="eventDayLabel" class="event-day-label">{{ eventDayLabel }}</div>
                         <EventTimeDisplay :event="event" />
                     </div>
 
                     <PokemonEventImages
-                        v-if="!tierGroupsWithImages"
+                        v-if="!tierGroupsWithImages && !showsSpawnsAsSchedule"
                         :event="event"
                         :height="60"
                         :use-animated="calendarSettings.useAnimatedImages"
@@ -133,6 +134,22 @@
                     :effect="spriteEffect"
                     :use-animated="calendarSettings.useAnimatedImages"
                 />
+            </div>
+
+            <div v-if="!event._isGrouped && spawnScheduleSections.length" class="raid-boss-tiers">
+                <div class="schedule-day-section">
+                    <div class="schedule-day-header">Spawns</div>
+
+                    <EventTooltipScheduleSections
+                        :sections="spawnScheduleSections"
+                        label-mode="plain"
+                        :height="60"
+                        :event-type="event.eventType"
+                        :effect="spriteEffect"
+                        :use-animated="calendarSettings.useAnimatedImages"
+                        :show-c-p="false"
+                    />
+                </div>
             </div>
         </div>
 
@@ -200,6 +217,9 @@ const {
     scheduleSectionsWithTierGroups,
     scheduleTargetDayName,
     highlightDayOfWeek,
+    eventDayLabel,
+    spawnScheduleSections,
+    showsSpawnsAsSchedule,
 } = useEventTooltip(props);
 
 // A major event's day cell scopes the Campfire helper to that day's raid bosses, matching the cell.
@@ -274,6 +294,14 @@ const campfireDay = computed(() =>
     line-height: 1.3;
     color: color-mix(in srgb, var(--bs-body-color) 90%, transparent);
     margin-bottom: 0.7rem;
+}
+
+.event-day-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1.2;
+    color: color-mix(in srgb, var(--bs-body-color) 65%, transparent);
+    margin: -0.5rem 0 0.4rem;
 }
 
 .parent-event-name {

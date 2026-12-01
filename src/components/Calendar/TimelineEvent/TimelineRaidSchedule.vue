@@ -5,12 +5,19 @@
             <div class="schedule-day-header">{{ daySection.date }}</div>
 
             <div v-for="section in daySection.sections" :key="section.id" class="schedule-section">
-                <div class="schedule-section-header" :class="{ 'is-all-day': section.isAllDay }">
+                <div class="schedule-section-header" :class="{ 'is-event-wide': section.isEventWide }">
                     <span class="schedule-label">{{ section.labelText }}</span>
                     <span v-if="section.time" class="schedule-time">{{ section.time }}</span>
                 </div>
 
-                <RaidTierGroupImages :groups="section.tierGroups" :height="60" :event-type="eventType" :effect="effect" :use-animated="true" />
+                <RaidTierGroupImages
+                    :groups="section.tierGroups"
+                    :height="60"
+                    :event-type="eventType"
+                    :effect="effect"
+                    :use-animated="true"
+                    :show-c-p="showCP"
+                />
             </div>
         </div>
     </div>
@@ -34,9 +41,14 @@ interface Props {
     defaultTierGroups: RaidTierGroupWithImages[] | null;
     eventType: EventTypeKey;
     effect?: SpriteEffect;
+    // Off for wild spawns: their levels vary, so a hundo CP doesn't apply
+    showCP?: boolean;
 }
 
-defineProps<Props>();
+withDefaults(defineProps<Props>(), {
+    effect: undefined,
+    showCP: true,
+});
 </script>
 
 <style lang="scss" scoped>
@@ -121,14 +133,16 @@ defineProps<Props>();
     text-shadow: none;
 }
 
-.schedule-section-header:not(.is-all-day) .schedule-label {
-    color: #3f86cc;
-    border-bottom-color: rgba(63, 134, 204, 0.46);
+/* Event-wide sections stand out in the event's color (--event-color from the card); the shadow keeps
+   light colors readable */
+.schedule-section-header.is-event-wide .schedule-label {
+    color: var(--event-color);
+    border-bottom-color: color-mix(in srgb, var(--event-color) 45%, transparent);
+    text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
 }
 
-.schedule-section-header.is-all-day .schedule-label {
-    color: color-mix(in srgb, #0f5132 88%, var(--bs-body-color));
-    border-bottom-color: color-mix(in srgb, #198754 40%, transparent);
+[data-bs-theme='dark'] .schedule-section-header.is-event-wide .schedule-label {
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
 }
 
 .schedule-time {

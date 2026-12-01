@@ -5,7 +5,7 @@ import { useDisplayTime } from '@/composables/useDisplayTime';
 import { useCalendarSettingsStore } from '@/stores/calendarSettings';
 import { useEventsStore } from '@/stores/events';
 import { parseEventDate } from '@/utils/eventDate';
-import { isMajorCalendarEventType } from '@/utils/eventMajor';
+import { isDailyProjectedEvent } from '@/utils/eventMajor';
 import { type PogoEvent } from '@/utils/eventTypes';
 
 export interface EventSlot {
@@ -104,7 +104,7 @@ export function useCalendarDayLayout(getDayInstance: () => Dayjs, getEventSlots:
 
         // Find all events that actually render on at least one day in this week
         const eventsRenderingInThisWeek = getEventSlots().filter(slot => {
-            if (isMajorCalendarEventType(slot.event.eventType) || isPinnedAwayFromWeek(slot, weekStart, weekEnd)) {
+            if (isDailyProjectedEvent(slot.event, eventsStore.eventMetadata[slot.event.eventID]) || isPinnedAwayFromWeek(slot, weekStart, weekEnd)) {
                 return false;
             }
 
@@ -149,7 +149,7 @@ export function useCalendarDayLayout(getDayInstance: () => Dayjs, getEventSlots:
         const eventsOnThisDay = getEventSlots().filter(slot => {
             return (
                 slot.shouldRenderOnDay(getDayInstance()) &&
-                !isMajorCalendarEventType(slot.event.eventType) &&
+                !isDailyProjectedEvent(slot.event, eventsStore.eventMetadata[slot.event.eventID]) &&
                 !isPinnedAwayFromWeek(slot, weekStart, weekEnd)
             );
         });

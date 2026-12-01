@@ -17,7 +17,7 @@
                     'event-past': metadata?.isPastEvent,
                     'event-id-highlighted': eventHighlight.hoveredEventID === sourceEventId,
                     'has-bonus-icons': calendarSettings.useSingleDayEventSprites && showBonusIcons,
-                    'major-daily-display-event': isMajorDaily,
+                    'major-daily-display-event': isMajorEventDay,
                 },
                 watermarkClass,
             ]"
@@ -39,6 +39,7 @@
                                 <span v-if="showBadge" class="calendar-event-badge">{{ eventCount }}</span>
                             </div>
                         </div>
+                        <div v-if="dayLabel" class="event-day-label">{{ dayLabel }}</div>
                         <div class="event-time">
                             <div class="event-time-value">
                                 <div class="event-dot" :style="{ backgroundColor: metadata?.color }"></div>
@@ -98,7 +99,7 @@ import { useCalendarSettingsStore } from '@/stores/calendarSettings';
 import { useEventHighlightStore } from '@/stores/eventHighlight';
 import { formatEventTime } from '@/utils/eventDate';
 import { getEventCount, shouldShowBadge } from '@/utils/eventDisplay';
-import { getEventWatermarkClass } from '@/utils/eventMajor';
+import { getEventWatermarkClass, isMajorCalendarEventType } from '@/utils/eventMajor';
 import { type PogoEvent } from '@/utils/eventTypes';
 
 import EventBonusIcons from '@/components/Calendar/CalendarDay/EventBonusIcons.vue';
@@ -117,8 +118,14 @@ const props = defineProps<Props>();
 const calendarSettings = useCalendarSettingsStore();
 const eventHighlight = useEventHighlightStore();
 
-const { getSourceEventID, isMajorDailyDisplayEvent, getEventMetadataForDisplay, getEventDisplayNameForSingleDay, getEventForDetails } =
-    useDailyEventDisplay();
+const {
+    getSourceEventID,
+    isMajorDailyDisplayEvent,
+    getEventMetadataForDisplay,
+    getEventDisplayNameForSingleDay,
+    getEventDayLabel,
+    getEventForDetails,
+} = useDailyEventDisplay();
 
 const {
     isTouchDevice,
@@ -146,12 +153,15 @@ const twitchIconHeight = computed(() => singleDayPokemonHeight.value - 10);
 const sourceEventId = computed(() => getSourceEventID(props.event));
 const metadata = computed(() => getEventMetadataForDisplay(props.event));
 const isMajorDaily = computed(() => isMajorDailyDisplayEvent(props.event));
+// Day projections of non-major events (multi-day Community Day) look like any other single-day box
+const isMajorEventDay = computed(() => isMajorDaily.value && isMajorCalendarEventType(props.event.eventType));
 const displayName = computed(() => getEventDisplayNameForSingleDay(props.event));
+const dayLabel = computed(() => getEventDayLabel(props.event));
 const detailsEvent = computed(() => getEventForDetails(props.event));
 // The source event, so major daily projections resolve global vs location like the original.
 const watermarkClass = computed(() => getEventWatermarkClass(detailsEvent.value));
 const showBadge = computed(() => shouldShowBadge(props.event));
-const showBonusIcons = computed(() => !isMajorDaily.value && Boolean(metadata.value?.spotlightBonus || metadata.value?.hasBonuses));
+const showBonusIcons = computed(() => !isMajorEventDay.value && Boolean(metadata.value?.spotlightBonus || metadata.value?.hasBonuses));
 const eventCount = computed(() => getEventCount(props.event));
 // Overnight events end past midnight, so the end time gets its own row
 const overnightEndTime = computed(() =>
@@ -329,6 +339,19 @@ onMounted(() => {
     font-weight: 400;
     color: #e9ecef;
     text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
+}
+
+/* Single line that clips when narrow, like the time row below it */
+.single-day-event .event-day-label {
+    font-size: 0.65rem;
+    font-weight: 300;
+    line-height: 0.8rem;
+    color: color-mix(in srgb, var(--bs-body-color) 60%, transparent);
+    white-space: nowrap;
+    overflow: hidden;
+    /* Hugs the title; the gap below sets it apart from the time row */
+    margin-top: -1px;
+    margin-bottom: 3px;
 }
 
 .single-day-event .event-time {

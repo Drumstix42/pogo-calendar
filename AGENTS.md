@@ -109,8 +109,15 @@ Feeds come from the [Drumstix42 fork of ScrapedDuck](https://github.com/Drumstix
 - `extraData.maxbattles.description` is the page's "Max Battles" feature text. When the event has no Max
   Battle bosses, it's an open-ended pool (e.g. "All Dynamax Pokémon … may appear"), shown in the tooltip /
   detail panel as a Dynamax emblem + note above the bonuses, and as the emblem in a multi-day bar's sprite
-  slot when it has no sprites (`hasOpenMaxBattlePool()`). `spawnsDescription` is the Wild
-  Encounters equivalent (no consumer yet).
+  slot when it has no sprites (`hasOpenMaxBattlePool()`).
+- `extraData.spawns` holds the page's spawn lists as `EventSpawnGroup`s, each with an optional `schedule`
+  of free-text date/time windows (empty = whole event). `src/utils/eventSpawnSchedule.ts` resolves a day's
+  spawns and hours from it; schedule dates go through `parseRaidScheduleDate()`, which infers the year from
+  the parent event. When any group is scheduled, the tooltip / detail panel and expanded timeline card list
+  them as dated "Spawns" sections (`getSpawnScheduleSections()`), with unscheduled groups under "Throughout
+  Event". A day box's tooltip scopes them to its day only when some day has several windows
+  (`hasOneSpawnWindowPerDay()`). For Community Days the schedule replaces the inline spawn sprites, and the
+  collapsed timeline card shows a compact row per list like raid schedules (`buildCollapsedSpawnDayGroups()`).
 - **Fetch event data only when an issue needs it** — from the live feed (URL above), or the user's
   local JSON when they supply one (swap `curl -s <url>` for `cat <file>`). Ideally filter the data first, by event ID when one is provided:
 
@@ -183,6 +190,15 @@ search. `raidSchedule[].bonuses` is unrelated (per-day raid notes → `raidHourB
 `MAJOR_CALENDAR_EVENT_TYPES` = `pokemon-go-fest`, `pokemon-go-tour`, `wild-area`. Instead of
 multi-day bars they render as a box per day in each calendar cell (`useCalendarDaySingleEvents`),
 with raid bosses scoped to that day's `raidSchedule`.
+
+**Multi-day Community Days** (December's yearly recap, `isMultiDayCommunityDay()`) share only the
+per-day layout — `isDailyProjectedEvent()` covers both. Each day's box carries that day's hours and
+spawns (`getDailyEventWindow()` / `getSpawnsForDate()`) as its own `start`/`end` and
+`communityday.spawns`, so its time and ended state follow the day. Everything else below (styling,
+watermark, Campfire day scoping) stays major-only.
+
+Day boxes of any daily-projected event spanning several days get a "Day N of M" line between the title and
+time (`_dayNumber` / `_dayCount`), as do their tooltip / detail panel (`getEventDayPosition()`).
 
 - **Global vs location-specific** — `getMajorCalendarEventVariant()`: a location tag
   (`location-specific` / `in-person-event`, via `isLocationSpecificEvent()`) wins; otherwise

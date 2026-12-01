@@ -3,15 +3,18 @@ import { computed } from 'vue';
 
 import { useCalendarSettingsStore } from '@/stores/calendarSettings';
 import { useEventsStore } from '@/stores/events';
+import { getEventDayPosition, isDailyProjectedEvent } from '@/utils/eventMajor';
 import { formatEventName } from '@/utils/eventName';
 import { getEventSpriteEffect } from '@/utils/eventPokemon';
 import {
     EVENT_WIDE_RAIDS_LABEL,
+    EVENT_WIDE_SECTION_ID,
     type RaidScheduleSection,
     getEventWideRaidBosses,
     getRaidScheduleBossesForDate,
     getRaidScheduleSectionsForDate,
 } from '@/utils/eventRaidHours';
+import { buildSpawnScheduleSectionsWithImages, hasOneSpawnWindowPerDay, spawnScheduleReplacesInlineSprites } from '@/utils/eventSpawnSchedule';
 import { getRaidSubType, isEventWithSubtype } from '@/utils/eventSubtype';
 import { buildFullRaidScheduleDaySections } from '@/utils/eventTooltipSchedule';
 import { type PogoEvent } from '@/utils/eventTypes';
@@ -19,6 +22,7 @@ import { buildRaidTierGroupsWithImages, buildTierGroupsFromBosses } from '@/util
 
 interface UseEventTooltipOptions {
     event: PogoEvent;
+    isSingleDay?: boolean;
     targetDate?: Dayjs | string | Date;
 }
 
@@ -71,7 +75,7 @@ export function useEventTooltip(props: UseEventTooltipOptions) {
             ? [
                   ...sections,
                   {
-                      id: 'event-wide',
+                      id: EVENT_WIDE_SECTION_ID,
                       title: EVENT_WIDE_RAIDS_LABEL,
                       label: EVENT_WIDE_RAIDS_LABEL,
                       bosses: eventWideBosses,
@@ -92,6 +96,7 @@ export function useEventTooltip(props: UseEventTooltipOptions) {
                     label: section.label,
                     time: section.time,
                     isAllDay: section.isAllDay,
+                    isEventWide: section.id === EVENT_WIDE_SECTION_ID,
                     tierGroups: tierGroupsWithImages ?? [],
                 };
             })
@@ -136,6 +141,33 @@ export function useEventTooltip(props: UseEventTooltipOptions) {
         return props.targetDate ? dayjs(props.targetDate).day() : null;
     });
 
+    // Opened from one day's box, so scoped to that day; bars and the timeline cover the whole event.
+    const singleDayTarget = computed(() => (props.isSingleDay && props.targetDate ? dayjs(props.targetDate) : undefined));
+
+    // "Day 1 of 2" for a daily-projected event's box, whose calendar title carries "(Day 1)".
+    const eventDayLabel = computed(() => {
+        if (!singleDayTarget.value) {
+            return undefined;
+        }
+
+        const metadata = eventsStore.eventMetadata[props.event.eventID];
+        if (!isDailyProjectedEvent(props.event, metadata)) {
+            return undefined;
+        }
+
+        const position = getEventDayPosition(metadata, singleDayTarget.value);
+        return position ? `Day ${position.dayNumber} of ${position.dayCount}` : undefined;
+    });
+
+    // A day's box scopes spawns to that day only when days carry several windows (busy schedules like
+    // GO Fest); a list per day (December Community Day) is short enough to show every day.
+    const spawnScheduleSections = computed(() => {
+        const scopeDay = singleDayTarget.value && !hasOneSpawnWindowPerDay(props.event) ? singleDayTarget.value : undefined;
+        return buildSpawnScheduleSectionsWithImages(props.event, calendarSettings.useAnimatedImages, scopeDay);
+    });
+
+    const showsSpawnsAsSchedule = computed(() => spawnScheduleReplacesInlineSprites(props.event, spawnScheduleSections.value.length));
+
     return {
         parentEventName,
         getParentEventName,
@@ -147,5 +179,8 @@ export function useEventTooltip(props: UseEventTooltipOptions) {
         scheduleSectionsWithTierGroups,
         scheduleTargetDayName,
         highlightDayOfWeek,
+        eventDayLabel,
+        spawnScheduleSections,
+        showsSpawnsAsSchedule,
     };
 }

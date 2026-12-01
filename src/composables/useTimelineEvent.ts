@@ -11,10 +11,15 @@ import { useEventsStore } from '@/stores/events';
 import { getEventWatermarkClass, isMajorCalendarEventType } from '@/utils/eventMajor';
 import { formatEventName } from '@/utils/eventName';
 import { getEventPokemonImages, getEventSpriteEffect } from '@/utils/eventPokemon';
+import { buildSpawnScheduleSectionsWithImages, spawnScheduleReplacesInlineSprites } from '@/utils/eventSpawnSchedule';
 import { hasEventExtras } from '@/utils/eventSubtype';
 import { type PogoEvent, getEventTypeInfo } from '@/utils/eventTypes';
 import { buildRaidTierGroupsWithImages } from '@/utils/raidTierGroups';
-import { buildCollapsedScheduleDayGroups, buildTimelineScheduleDaySectionsWithTierGroups } from '@/utils/timelineSchedule';
+import {
+    buildCollapsedScheduleDayGroups,
+    buildCollapsedSpawnDayGroups,
+    buildTimelineScheduleDaySectionsWithTierGroups,
+} from '@/utils/timelineSchedule';
 
 interface TimelineEventProps {
     event: PogoEvent;
@@ -87,7 +92,7 @@ export function useTimelineEvent(props: TimelineEventProps, emit: TimelineEventE
             return undefined;
         }
 
-        return buildCollapsedScheduleDayGroups(props.event);
+        return buildCollapsedScheduleDayGroups(props.event) ?? buildCollapsedSpawnDayGroups(props.event);
     });
 
     const hasPokemon = computed(() => {
@@ -115,8 +120,22 @@ export function useTimelineEvent(props: TimelineEventProps, emit: TimelineEventE
         return !props.isActive && Boolean(collapsedScheduleDayGroups.value?.length);
     });
 
+    // Expanded only, alongside the raid schedule; shaped as one "Spawns" day section for TimelineRaidSchedule.
+    const spawnScheduleDaySections = computed(() => {
+        if (!props.isActive) {
+            return undefined;
+        }
+
+        const sections = buildSpawnScheduleSectionsWithImages(props.event, true).map((section, index) => ({ ...section, sortKey: index }));
+        return sections.length ? [{ id: 'spawns', date: 'Spawns', sections }] : undefined;
+    });
+
     const showInlinePokemonImages = computed(() => {
-        return props.isActive ? !hasExpandedRaidSections.value : !collapsedScheduleDayGroups.value?.length;
+        if (!props.isActive) {
+            return !collapsedScheduleDayGroups.value?.length;
+        }
+
+        return !hasExpandedRaidSections.value && !spawnScheduleReplacesInlineSprites(props.event, spawnScheduleDaySections.value?.length ?? 0);
     });
 
     const showPokemonRow = computed(() => {
@@ -148,6 +167,7 @@ export function useTimelineEvent(props: TimelineEventProps, emit: TimelineEventE
         spriteEffect,
         defaultTierGroupsWithImages,
         timelineScheduleDaySectionsWithTierGroups,
+        spawnScheduleDaySections,
         showCollapsedScheduleDays,
         showInlinePokemonImages,
         showPokemonRow,

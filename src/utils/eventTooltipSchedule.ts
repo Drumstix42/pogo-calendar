@@ -1,4 +1,4 @@
-import { EVENT_WIDE_RAIDS_LABEL, getEventWideRaidBosses } from './eventRaidHours';
+import { EVENT_WIDE_RAIDS_LABEL, EVENT_WIDE_SECTION_ID, getEventWideRaidBosses } from './eventRaidHours';
 import type { PogoEvent, PokemonBoss, RaidScheduleEntry } from './eventTypes';
 import { buildRaidTierGroupsWithImages, buildTierGroupsFromBosses } from './raidTierGroups';
 
@@ -7,6 +7,7 @@ export type TooltipScheduleSection = {
     labelText: string;
     time?: string;
     isAllDay: boolean;
+    isEventWide: boolean;
     sortKey: number;
     tierGroups: NonNullable<ReturnType<typeof buildRaidTierGroupsWithImages>>;
 };
@@ -67,6 +68,7 @@ export function buildFullRaidScheduleDaySections(event: PogoEvent, useAnimatedIm
             labelText,
             time,
             isAllDay,
+            isEventWide: id === EVENT_WIDE_SECTION_ID,
             sortKey: isAllDay ? -1 : 0,
             tierGroups: tierGroupsWithImages,
         });
@@ -92,7 +94,7 @@ export function buildFullRaidScheduleDaySections(event: PogoEvent, useAnimatedIm
     // Added last so it lands after every real day.
     appendScheduleSection(
         ensureDaySection(EVENT_WIDE_RAIDS_LABEL, raidSchedule.length),
-        'event-wide',
+        EVENT_WIDE_SECTION_ID,
         'All Days',
         undefined,
         true,
