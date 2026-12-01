@@ -178,6 +178,17 @@ export const usePokemonDataStore = defineStore('pokemonData', () => {
         return null;
     }
 
+    // The data stores most gendered species' male form as "Normal" (e.g. Frillish has Normal + Female);
+    // only a few (Indeedee) have a "Male" record, so that's tried first.
+    function findPokemonWithFormFallback(searchName: string): PokemonData | null {
+        const pokemon = findPokemonByName(searchName);
+        if (pokemon || !/\sMale$/i.test(searchName)) {
+            return pokemon;
+        }
+
+        return findPokemonByName(searchName.replace(/\sMale$/i, ' Normal'));
+    }
+
     /**
      * Search for a catchable Pokemon by name, stripping battle form prefixes
      * Returns the base form that can actually be caught/encountered
@@ -187,7 +198,7 @@ export const usePokemonDataStore = defineStore('pokemonData', () => {
             return null;
         }
 
-        return findPokemonByName(resolveFormSearchName(stripBattleFormPrefix(pokemonName)));
+        return findPokemonWithFormFallback(resolveFormSearchName(stripBattleFormPrefix(pokemonName)));
     }
 
     /**
@@ -201,7 +212,7 @@ export const usePokemonDataStore = defineStore('pokemonData', () => {
             return null;
         }
 
-        return findPokemonByName(resolveFormSearchName(pokemonName)) ?? searchCatchablePokemon(pokemonName);
+        return findPokemonWithFormFallback(resolveFormSearchName(pokemonName)) ?? searchCatchablePokemon(pokemonName);
     }
 
     /**
