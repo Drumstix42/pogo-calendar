@@ -466,6 +466,7 @@ body {
 
 /* Global scroll shadow hints */
 .scroll-shadow-hints {
+    --scroll-shadow-color: rgba(0, 0, 0, 0.15);
     position: relative;
 
     &::before,
@@ -484,12 +485,12 @@ body {
     /* Radial (elliptical) fade so the shadow bows deepest in the middle and tapers toward the edges. */
     &::before {
         top: 0;
-        background: radial-gradient(65% 100% at 50% 0%, var(--calendar-cell-bg), rgba(0, 0, 0, 0));
+        background: radial-gradient(65% 100% at 50% 0%, var(--scroll-shadow-color), rgba(0, 0, 0, 0));
     }
 
     &::after {
         bottom: 0;
-        background: radial-gradient(65% 100% at 50% 100%, var(--calendar-cell-bg), rgba(0, 0, 0, 0));
+        background: radial-gradient(65% 100% at 50% 100%, var(--scroll-shadow-color), rgba(0, 0, 0, 0));
     }
 
     &.can-scroll-up::before {
@@ -499,6 +500,10 @@ body {
     &.can-scroll-down::after {
         opacity: 1;
     }
+}
+
+[data-bs-theme='dark'] .scroll-shadow-hints {
+    --scroll-shadow-color: rgba(0, 0, 0, 0.3);
 }
 
 /* Shared bonus list row (event extras: event / season bonuses) */

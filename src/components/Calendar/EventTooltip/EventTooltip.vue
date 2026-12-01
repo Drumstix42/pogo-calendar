@@ -2,153 +2,157 @@
     <div class="event-tooltip" :class="{ 'is-scrollable': scrollable }">
         <EventTooltipHeader :event="event" :campfire-day="campfireDay" />
 
-        <div class="event-tooltip-body">
-            <!-- Show individual events if grouped -->
-            <div v-if="event._isGrouped" class="grouped-events">
-                <div
-                    v-for="groupedEvent in getGroupedEvents(event)"
-                    :key="groupedEvent.eventID"
-                    class="event-time-info"
-                    :class="getEventWatermarkClass(groupedEvent)"
-                >
+        <div class="event-tooltip-body-wrapper scroll-shadow-hints" :class="{ 'can-scroll-up': canScrollUp, 'can-scroll-down': canScrollDown }">
+            <div ref="bodyRef" class="event-tooltip-body" @scroll="updateScrollState">
+                <!-- Show individual events if grouped -->
+                <div v-if="event._isGrouped" class="grouped-events">
+                    <div
+                        v-for="groupedEvent in getGroupedEvents(event)"
+                        :key="groupedEvent.eventID"
+                        class="event-time-info"
+                        :class="getEventWatermarkClass(groupedEvent)"
+                    >
+                        <div class="event-content">
+                            <!-- Event text content -->
+                            <div class="event-text">
+                                <EventTypeTags :event="groupedEvent" />
+                                <div v-if="groupedEvent.extraData?.parentEventId" class="parent-event-name">
+                                    {{ getParentEventName(groupedEvent) }}
+                                </div>
+                                <div class="grouped-event-name">{{ formatEventName(groupedEvent.name) }}</div>
+                                <EventTimeDisplay :event="groupedEvent" />
+                                <div v-if="groupedEvent.link" class="lh-1">
+                                    <a
+                                        :href="groupedEvent.link"
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        class="link-neutral link-underline-opacity-0 link-underline-opacity-100-hover d-inline-flex align-items-center gap-1"
+                                        style="font-size: 0.7rem"
+                                    >
+                                        View on LeekDuck <ExternalLink :size="11" />
+                                    </a>
+                                </div>
+                            </div>
+
+                            <PokemonEventImages
+                                v-if="!getTierGroupsWithImagesForEvent(groupedEvent)"
+                                :event="groupedEvent"
+                                :height="50"
+                                :use-animated="calendarSettings.useAnimatedImages"
+                                :show-tooltips="true"
+                                :show-c-p="true"
+                                :wrap="true"
+                            />
+
+                            <div v-if="getScheduleSectionsWithTierGroupsForEvent(groupedEvent)?.length" class="raid-boss-tiers">
+                                <EventTooltipScheduleSections
+                                    :sections="getScheduleSectionsWithTierGroupsForEvent(groupedEvent)"
+                                    label-mode="fallback"
+                                    :target-day-name="scheduleTargetDayName"
+                                    :height="50"
+                                    :event-type="groupedEvent.eventType"
+                                    :effect="getEventSpriteEffect(groupedEvent)"
+                                    :use-animated="calendarSettings.useAnimatedImages"
+                                />
+                            </div>
+
+                            <div v-else-if="getTierGroupsWithImagesForEvent(groupedEvent)" class="raid-boss-tiers">
+                                <RaidTierGroupImages
+                                    :groups="getTierGroupsWithImagesForEvent(groupedEvent)"
+                                    :height="50"
+                                    :event-type="groupedEvent.eventType"
+                                    :effect="getEventSpriteEffect(groupedEvent)"
+                                    :use-animated="calendarSettings.useAnimatedImages"
+                                />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Show time for single events -->
+                <div v-else class="event-time-info" :class="getEventWatermarkClass(event)">
                     <div class="event-content">
                         <!-- Event text content -->
                         <div class="event-text">
-                            <EventTypeTags :event="groupedEvent" />
-                            <div v-if="groupedEvent.extraData?.parentEventId" class="parent-event-name">{{ getParentEventName(groupedEvent) }}</div>
-                            <div class="grouped-event-name">{{ formatEventName(groupedEvent.name) }}</div>
-                            <EventTimeDisplay :event="groupedEvent" />
-                            <div v-if="groupedEvent.link" class="lh-1">
-                                <a
-                                    :href="groupedEvent.link"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    class="link-neutral link-underline-opacity-0 link-underline-opacity-100-hover d-inline-flex align-items-center gap-1"
-                                    style="font-size: 0.7rem"
-                                >
-                                    View on LeekDuck <ExternalLink :size="11" />
-                                </a>
-                            </div>
+                            <EventTypeTags :event="event" />
+                            <div v-if="event.extraData?.parentEventId" class="parent-event-name">{{ parentEventName }}</div>
+                            <div class="grouped-event-name">{{ formatEventName(event.name) }}</div>
+                            <div v-if="eventDayLabel" class="event-day-label">{{ eventDayLabel }}</div>
+                            <EventTimeDisplay :event="event" />
                         </div>
 
                         <PokemonEventImages
-                            v-if="!getTierGroupsWithImagesForEvent(groupedEvent)"
-                            :event="groupedEvent"
-                            :height="50"
+                            v-if="!tierGroupsWithImages && !showsSpawnsAsSchedule"
+                            :event="event"
+                            :height="60"
                             :use-animated="calendarSettings.useAnimatedImages"
+                            :show-placeholder="isSingleDay"
                             :show-tooltips="true"
                             :show-c-p="true"
                             :wrap="true"
                         />
-
-                        <div v-if="getScheduleSectionsWithTierGroupsForEvent(groupedEvent)?.length" class="raid-boss-tiers">
-                            <EventTooltipScheduleSections
-                                :sections="getScheduleSectionsWithTierGroupsForEvent(groupedEvent)"
-                                label-mode="fallback"
-                                :target-day-name="scheduleTargetDayName"
-                                :height="50"
-                                :event-type="groupedEvent.eventType"
-                                :effect="getEventSpriteEffect(groupedEvent)"
-                                :use-animated="calendarSettings.useAnimatedImages"
-                            />
-                        </div>
-
-                        <div v-else-if="getTierGroupsWithImagesForEvent(groupedEvent)" class="raid-boss-tiers">
-                            <RaidTierGroupImages
-                                :groups="getTierGroupsWithImagesForEvent(groupedEvent)"
-                                :height="50"
-                                :event-type="groupedEvent.eventType"
-                                :effect="getEventSpriteEffect(groupedEvent)"
-                                :use-animated="calendarSettings.useAnimatedImages"
-                            />
-                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Show time for single events -->
-            <div v-else class="event-time-info" :class="getEventWatermarkClass(event)">
-                <div class="event-content">
-                    <!-- Event text content -->
-                    <div class="event-text">
-                        <EventTypeTags :event="event" />
-                        <div v-if="event.extraData?.parentEventId" class="parent-event-name">{{ parentEventName }}</div>
-                        <div class="grouped-event-name">{{ formatEventName(event.name) }}</div>
-                        <div v-if="eventDayLabel" class="event-day-label">{{ eventDayLabel }}</div>
-                        <EventTimeDisplay :event="event" />
-                    </div>
+                <!-- A compact text note, so it goes above the bonuses rather than after the boss lists -->
+                <EventTooltipMaxBattlesNote :event="event" />
 
-                    <PokemonEventImages
-                        v-if="!tierGroupsWithImages && !showsSpawnsAsSchedule"
-                        :event="event"
-                        :height="60"
-                        :use-animated="calendarSettings.useAnimatedImages"
-                        :show-placeholder="isSingleDay"
-                        :show-tooltips="true"
-                        :show-c-p="true"
-                        :wrap="true"
-                    />
+                <div class="event-extras-wrapper">
+                    <EventExtras :event="event" :highlight-day-of-week="highlightDayOfWeek" />
                 </div>
-            </div>
 
-            <!-- A compact text note, so it goes above the bonuses rather than after the boss lists -->
-            <EventTooltipMaxBattlesNote :event="event" />
+                <!-- Raid boss tier groups -->
+                <div v-if="scheduleDaySectionsWithTierGroups?.length" class="raid-boss-tiers">
+                    <div v-for="daySection in scheduleDaySectionsWithTierGroups" :key="daySection.id" class="schedule-day-section">
+                        <div class="schedule-day-header">{{ daySection.date }}</div>
 
-            <div class="event-extras-wrapper">
-                <EventExtras :event="event" :highlight-day-of-week="highlightDayOfWeek" />
-            </div>
+                        <EventTooltipScheduleSections
+                            :sections="daySection.sections"
+                            label-mode="plain"
+                            :height="60"
+                            :event-type="event.eventType"
+                            :effect="spriteEffect"
+                            :use-animated="calendarSettings.useAnimatedImages"
+                        />
+                    </div>
+                </div>
 
-            <!-- Raid boss tier groups -->
-            <div v-if="scheduleDaySectionsWithTierGroups?.length" class="raid-boss-tiers">
-                <div v-for="daySection in scheduleDaySectionsWithTierGroups" :key="daySection.id" class="schedule-day-section">
-                    <div class="schedule-day-header">{{ daySection.date }}</div>
-
+                <div v-else-if="scheduleSectionsWithTierGroups?.length" class="raid-boss-tiers">
                     <EventTooltipScheduleSections
-                        :sections="daySection.sections"
-                        label-mode="plain"
+                        :sections="scheduleSectionsWithTierGroups"
+                        label-mode="fallback"
+                        :target-day-name="scheduleTargetDayName"
                         :height="60"
                         :event-type="event.eventType"
                         :effect="spriteEffect"
                         :use-animated="calendarSettings.useAnimatedImages"
                     />
                 </div>
-            </div>
 
-            <div v-else-if="scheduleSectionsWithTierGroups?.length" class="raid-boss-tiers">
-                <EventTooltipScheduleSections
-                    :sections="scheduleSectionsWithTierGroups"
-                    label-mode="fallback"
-                    :target-day-name="scheduleTargetDayName"
-                    :height="60"
-                    :event-type="event.eventType"
-                    :effect="spriteEffect"
-                    :use-animated="calendarSettings.useAnimatedImages"
-                />
-            </div>
-
-            <div v-else-if="tierGroupsWithImages" class="raid-boss-tiers">
-                <RaidTierGroupImages
-                    :groups="tierGroupsWithImages"
-                    :height="60"
-                    :event-type="event.eventType"
-                    :effect="spriteEffect"
-                    :use-animated="calendarSettings.useAnimatedImages"
-                />
-            </div>
-
-            <div v-if="!event._isGrouped && spawnScheduleSections.length" class="raid-boss-tiers spawn-schedule">
-                <div class="schedule-day-section">
-                    <div class="schedule-day-header">Spawns</div>
-
-                    <EventTooltipScheduleSections
-                        :sections="spawnScheduleSections"
-                        label-mode="plain"
+                <div v-else-if="tierGroupsWithImages" class="raid-boss-tiers">
+                    <RaidTierGroupImages
+                        :groups="tierGroupsWithImages"
                         :height="60"
                         :event-type="event.eventType"
                         :effect="spriteEffect"
                         :use-animated="calendarSettings.useAnimatedImages"
-                        :show-c-p="false"
                     />
+                </div>
+
+                <div v-if="!event._isGrouped && spawnScheduleSections.length" class="raid-boss-tiers spawn-schedule">
+                    <div class="schedule-day-section">
+                        <div class="schedule-day-header">Spawns</div>
+
+                        <EventTooltipScheduleSections
+                            :sections="spawnScheduleSections"
+                            label-mode="plain"
+                            :height="60"
+                            :event-type="event.eventType"
+                            :effect="spriteEffect"
+                            :use-animated="calendarSettings.useAnimatedImages"
+                            :show-c-p="false"
+                        />
+                    </div>
                 </div>
             </div>
         </div>
@@ -170,9 +174,10 @@
 <script setup lang="ts">
 import { ExternalLink } from '@lucide/vue';
 import dayjs, { type Dayjs } from 'dayjs';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import { useEventTooltip } from '@/composables/useEventTooltip';
+import { useScrollShadow } from '@/composables/useScrollShadow';
 import { useCalendarSettingsStore } from '@/stores/calendarSettings';
 import { getGroupedEvents } from '@/utils/eventGrouping';
 import { getEventWatermarkClass, isMajorCalendarEventType } from '@/utils/eventMajor';
@@ -205,6 +210,9 @@ const props = withDefaults(defineProps<Props>(), {
 });
 
 const calendarSettings = useCalendarSettingsStore();
+
+const bodyRef = ref<HTMLElement | null>(null);
+const { canScrollUp, canScrollDown, updateScrollState } = useScrollShadow(bodyRef);
 
 const {
     parentEventName,
@@ -247,6 +255,14 @@ const campfireDay = computed(() =>
     display: flex;
     flex-direction: column;
     gap: 0;
+}
+
+/* Carries the scroll hints; a flex column so the body inside can shrink and scroll */
+.event-tooltip.is-scrollable .event-tooltip-body-wrapper {
+    flex: 1 1 auto;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
 }
 
 .event-tooltip.is-scrollable .event-tooltip-body {
