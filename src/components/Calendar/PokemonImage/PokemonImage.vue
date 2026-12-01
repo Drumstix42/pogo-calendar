@@ -2,12 +2,7 @@
     <div class="pokemon-item">
         <VTooltip placement="top" :delay="{ show: 50, hide: 0 }" distance="8" :disabled="!showTooltip">
             <div class="pokemon-container" :class="containerClass">
-                <SpriteEffectOverlay
-                    v-if="resolvedEffect && !isHatchPlaceholder"
-                    :effect="resolvedEffect"
-                    :animated="useAnimated"
-                    :egg-distance="eggDistance"
-                />
+                <SpriteEffectOverlay v-if="resolvedEffect" :effect="resolvedEffect" :animated="useAnimated" :egg-distance="eggDistance" />
 
                 <!-- Corner marker: the Super Mega shield (in front, like the in-game UI) or the Mega/Primal symbol (behind the sprite) -->
                 <div v-if="showShield" class="corner-badge-anchor">
@@ -22,12 +17,7 @@
                     </div>
                 </div>
 
-                <template v-if="isPlaceholder">
-                    <span v-if="isHatchPlaceholder" class="hatch-placeholder" :style="sizeStyle">
-                        <HatchEgg :distance="eggDistance" :animated="useAnimated" />
-                    </span>
-                    <CircleHelpIcon v-else class="placeholder-icon" :size="height" />
-                </template>
+                <CircleHelpIcon v-if="isPlaceholder" class="placeholder-icon" :size="height" />
                 <template v-else>
                     <!-- Sprite download held off (see useSpriteLoading) -->
                     <span v-if="!spritesEnabled" class="pokemon-icon deferred-sprite" :style="sizeStyle"></span>
@@ -45,8 +35,7 @@
 
             <template #popper>
                 <div class="tooltip-text white-space-nowrap text-center">
-                    <template v-if="isHatchPlaceholder">Hatch Day</template>
-                    <template v-else-if="isPlaceholder">Unknown pokemon</template>
+                    <template v-if="isPlaceholder">Unknown pokemon</template>
                     <template v-else> {{ pokemonData?.name }}{{ !currentImageSrc || hasError ? ' (missing sprite)' : '' }} </template>
                     <template v-if="shieldCount"
                         ><br /><span class="fw-bold">{{ shieldCount }} shields to break</span></template
@@ -79,7 +68,6 @@ import { type EggDistance } from '@/utils/hatchEgg';
 import { getEffectSymbol } from '@/utils/megaPrimalSymbols';
 import { getSprite256FallbackUrl, getSpriteFallbackUrl } from '@/utils/pokemonMapper';
 
-import HatchEgg from './HatchEgg.vue';
 import PokemonCPBadge from './PokemonCPBadge.vue';
 import SpriteEffectOverlay from './SpriteEffectOverlay.vue';
 
@@ -130,9 +118,6 @@ const resolvedEffect = computed(() => {
 
 const isMaxBattle = computed(() => resolvedEffect.value === SPRITE_EFFECTS.DYNAMAX || resolvedEffect.value === SPRITE_EFFECTS.GIGANTAMAX);
 
-// No Pokemon could be read from the Hatch Day title, so the egg itself is the image.
-const isHatchPlaceholder = computed(() => props.isPlaceholder && resolvedEffect.value === SPRITE_EFFECTS.HATCH);
-
 const sizeStyle = computed(() => ({ height: `${props.height}px`, width: `${props.height}px` }));
 
 const shieldCount = computed(() => props.pokemonData?.shieldCount);
@@ -180,7 +165,7 @@ const EFFECT_CLASSES: Record<SpriteEffect, string> = {
 // At most one effect class; the placeholder class can stack with it (e.g. an unannounced Shadow Raid boss).
 const containerClass = computed(() => [
     resolvedEffect.value && EFFECT_CLASSES[resolvedEffect.value],
-    { 'placeholder-container': !isHatchPlaceholder.value && (props.isPlaceholder || !currentImageSrc.value) },
+    { 'placeholder-container': props.isPlaceholder || !currentImageSrc.value },
 ]);
 
 watch(
@@ -225,23 +210,14 @@ function onImageError() {
     filter: drop-shadow(0 0 3px rgba(68, 57, 117, 0.75));
 }
 
-.hatch-placeholder {
-    position: relative;
-    z-index: 2;
-    display: inline-flex;
-    align-items: flex-end;
-    justify-content: center;
-
-    .hatch-egg {
-        height: 90%;
-        filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
-    }
-}
-
 /* Shrunk toward the bottom-left so the egg behind gets room; the layout box stays full size */
-.has-hatch-effect .pokemon-icon {
+.has-hatch-effect .pokemon-icon,
+.has-hatch-effect .placeholder-icon {
     scale: 0.82;
     transform-origin: 0 100%;
+}
+
+.has-hatch-effect .pokemon-icon {
     /* Tight black shadow separates the sprite from the egg; the event-color glow ties it to the event */
     filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5))
         drop-shadow(0 0 3px color-mix(in srgb, var(--hatch-glow-color, transparent) 50%, rgba(0, 0, 0, 0.6)));

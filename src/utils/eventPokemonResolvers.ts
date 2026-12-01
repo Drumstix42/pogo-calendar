@@ -112,7 +112,7 @@ export function resolveRaidBattleImages(event: EventWithExtraData, options?: Pok
 
 // Raid-hour events - parse Pokemon names from title and generate sprite URLs.
 export function resolveRaidHourImages(event: EventWithExtraData, options?: PokemonImageOptions): PokemonImageData[] | null {
-    const pokemonNames = extractPokemonNamesFromRaidHour(formatEventName(event.name));
+    const pokemonNames = extractPokemonNamesFromRaidHour(formatEventName(event.name)).filter(isKnownPokemonName);
     if (pokemonNames.length === 0) {
         return null;
     }
@@ -181,7 +181,12 @@ export function resolveMaxMondayImages(event: EventWithExtraData, options?: Poke
         return null;
     }
     // Always return, even if spriteUrl is null (let component handle placeholder)
-    return pokemonNames.map(name => ({ name, imageUrl: getSpriteUrl(name, undefined, options) }));
+    return pokemonNames.map(name => {
+        // Regional forms (e.g. "Alolan Sandshrew") need splitting into base name + suffix for the static sprite lookup.
+        const parsed = parsePokemonNameAndSuffix(name);
+        const imageUrl = parsed ? getSpriteUrl(parsed.pokemonName, parsed.suffix, options) : getSpriteUrl(name, undefined, options);
+        return { name, imageUrl };
+    });
 }
 
 // Filters out unrevealed-placeholder text (e.g. "September 17", "Mystery Pokémon") that LeekDuck

@@ -116,7 +116,7 @@ const eggDistance = computed(() => (isHatchDay.value ? getHatchDayEggDistance(pr
 const shouldShowPlaceholder = computed(() => {
     if (!props.showPlaceholder) return false;
 
-    // Hatch Days are plain `event`s; their placeholder is an egg rather than a "?".
+    // Hatch Days are plain `event`s, so they're matched by title rather than by type.
     return pokemonImages.value.length === 0 && (PLACEHOLDER_EVENT_TYPES.includes(props.event.eventType) || isHatchDay.value);
 });
 

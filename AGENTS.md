@@ -313,7 +313,7 @@ Max Battle titles, Shadow/Mega/Super Mega/Primal Raids, Hatch Days), and a **per
 (`combineSpriteEffects()`: a Super Mega event overrides a `Mega X` name, so Super Megas get the shield, never
 the Mega symbol; boss lists stamp it from `raidType`). Hatch Days are plain `event`s
 recognized by title (`isHatchDayEvent()`); names that aren't known Pokémon are dropped, and with none
-left the placeholder renders as a bare egg. Overlay layers live in `PokemonImage/SpriteEffectOverlay.vue`;
+left the "?" placeholder renders in front of the egg. Overlay layers live in `PokemonImage/SpriteEffectOverlay.vue`;
 egg art is generated per egg distance in `src/utils/hatchEgg.ts` (`getHatchDayEggDistance()` is the seam
 for feed data — currently always 2 km), shared by the sprite and the Campfire badge; the Mega/Primal
 symbols are generated the same way in `src/utils/megaPrimalSymbols.ts` and render as a top-right corner badge behind the sprite
