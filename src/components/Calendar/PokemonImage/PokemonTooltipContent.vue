@@ -1,5 +1,5 @@
 <template>
-    <div class="tooltip-text white-space-nowrap pokemon-tooltip" :class="{ 'has-cp': cp }">
+    <div class="tooltip-text white-space-nowrap pokemon-tooltip" :class="{ 'has-details': hasDetails }">
         <div>
             <div class="pokemon-tooltip-name">{{ title }}</div>
             <div v-if="shieldCount" class="pokemon-tooltip-shields">{{ shieldCount }} shields to break</div>
@@ -15,34 +15,59 @@
                 <div class="cp-tooltip-label">Level 25</div>
                 <div class="cp-tooltip-value">{{ cp.boosted }}</div>
                 <div class="cp-tooltip-label cp-tooltip-muted">Weather boosted</div>
-                <div v-if="cp.weatherBoosts.length" class="cp-tooltip-weathers">
-                    <template v-for="boost in cp.weatherBoosts" :key="boost.weather">
-                        <WeatherIcon :weather="boost.weather" class="cp-tooltip-weather-icon" />
-                        <span>{{ WEATHER_NAMES[boost.weather] }}</span>
-                        <span class="cp-tooltip-muted">{{ boost.types.join(', ') }}</span>
-                    </template>
-                </div>
+                <WeatherBoostList v-if="weatherBoosts.length" :boosts="weatherBoosts" class="cp-tooltip-boost-list" />
             </div>
         </template>
+
+        <!-- Wild catches etc.: no boosted CP to list the weather under, but boosted catches still give extra stardust -->
+        <div v-if="standaloneWeatherBoosts.length" class="cp-tooltip-section">
+            <div class="cp-tooltip-label cp-tooltip-muted">Weather boosted stardust</div>
+            <WeatherBoostList :boosts="standaloneWeatherBoosts" />
+        </div>
+
+        <!-- At the bottom, where the weather rows (and their type chips) go for boostable catches -->
+        <div v-if="showTypingLine" class="pokemon-tooltip-types">
+            <PokemonTypeChip v-for="type in types" :key="type" :type="type" />
+        </div>
     </div>
 </template>
 
 <script setup lang="ts">
-import type { PokemonCPDisplay } from '@/composables/usePokemonCP';
-import { WEATHER_NAMES } from '@/utils/weatherBoost';
+import { computed } from 'vue';
 
-import WeatherIcon from './WeatherIcon.vue';
+import type { PokemonCPDisplay } from '@/composables/usePokemonCP';
+import type { PokemonType } from '@/utils/typeEffectiveness';
+import { getWeatherBoosts } from '@/utils/weatherBoost';
+
+import WeatherBoostList from './WeatherBoostList.vue';
+import PokemonTypeChip from '@/components/PokemonTypeChip.vue';
 
 interface Props {
     title: string;
     shieldCount?: number;
     cp?: PokemonCPDisplay | null;
+    /** Typing of the catch; empty when unknown. */
+    types?: PokemonType[];
+    /** False for catches the game never weather boosts (egg hatches, Max Battles). */
+    canWeatherBoost?: boolean;
 }
 
-withDefaults(defineProps<Props>(), {
+const props = withDefaults(defineProps<Props>(), {
     shieldCount: undefined,
     cp: null,
+    types: () => [],
+    canWeatherBoost: true,
 });
+
+const weatherBoosts = computed(() => (props.canWeatherBoost ? getWeatherBoosts(props.types) : []));
+
+// With boosted CP the weather sits under Level 25; otherwise it gets its own section.
+const standaloneWeatherBoosts = computed(() => (props.cp?.boosted ? [] : weatherBoosts.value));
+
+// No weather to list the types under, so show them on their own.
+const showTypingLine = computed(() => !props.canWeatherBoost && props.types.length > 0);
+
+const hasDetails = computed(() => Boolean(props.cp) || standaloneWeatherBoosts.value.length > 0 || showTypingLine.value);
 </script>
 
 <style scoped>
@@ -52,14 +77,20 @@ withDefaults(defineProps<Props>(), {
     text-align: center;
 }
 
-.pokemon-tooltip.has-cp {
+.pokemon-tooltip.has-details {
     padding: 2px 6px;
 }
 
 /* Name-only tooltips keep the standard tooltip size. */
-.has-cp .pokemon-tooltip-name {
+.has-details .pokemon-tooltip-name {
     font-size: 0.86rem;
     font-weight: 600;
+}
+
+.pokemon-tooltip-types {
+    display: flex;
+    justify-content: center;
+    gap: 3px;
 }
 
 .pokemon-tooltip-shields {
@@ -98,32 +129,20 @@ withDefaults(defineProps<Props>(), {
     font-weight: 400;
 }
 
+/* Echoes the CP badge's pill as an outline only: the tooltip's translucent background varies with what's
+   behind it, so any fill either mismatches it (opaque) or adds bleed-through (translucent). */
 .cp-tooltip-value {
+    padding: 3px 8px;
     font-size: 1.15rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
     line-height: 1;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    border-radius: 4px;
 }
 
-/* Icon | weather | types, aligned across rows. */
-.cp-tooltip-weathers {
-    display: grid;
-    grid-template-columns: auto auto auto;
-    align-items: center;
-    column-gap: 5px;
-    row-gap: 3px;
-    margin-top: 6px;
-    font-size: 0.71rem;
-    text-align: left;
-}
-
-.cp-tooltip-weather-icon {
-    width: 1.15em;
-    height: 1.15em;
-}
-
-.cp-tooltip-weathers .cp-tooltip-muted {
-    font-size: 0.65rem;
+.cp-tooltip-boost-list {
+    margin-top: 3px;
 }
 
 .cp-tooltip-muted {

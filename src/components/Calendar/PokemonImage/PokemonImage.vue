@@ -39,7 +39,13 @@
             </Transition>
 
             <template #popper>
-                <PokemonTooltipContent :title="tooltipTitle" :shield-count="shieldCount" :cp="cp" />
+                <PokemonTooltipContent
+                    :title="tooltipTitle"
+                    :shield-count="shieldCount"
+                    :cp="cp"
+                    :types="pokemonTypes"
+                    :can-weather-boost="canWeatherBoost"
+                />
             </template>
         </VTooltip>
     </div>
@@ -50,6 +56,7 @@ import { BadgeQuestionMark, CircleHelpIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 
 import { usePokemonCP } from '@/composables/usePokemonCP';
+import { usePokemonTypes } from '@/composables/usePokemonTypes';
 import { useSpriteLoading } from '@/composables/useSpriteLoading';
 import { SPRITE_EFFECTS } from '@/utils/eventPokemon';
 import type { PokemonImageData, SpriteEffect } from '@/utils/eventPokemon';
@@ -107,6 +114,12 @@ const resolvedEffect = computed(() => {
 });
 
 const isMaxBattle = computed(() => resolvedEffect.value === SPRITE_EFFECTS.DYNAMAX || resolvedEffect.value === SPRITE_EFFECTS.GIGANTAMAX);
+
+// Egg hatches and Max Battle catches are never weather boosted.
+const canWeatherBoost = computed(() => !isMaxBattle.value && resolvedEffect.value !== SPRITE_EFFECTS.HATCH);
+
+// Only read by the tooltip content, so the stats lookup runs when a tooltip opens.
+const pokemonTypes = usePokemonTypes(() => (props.isPlaceholder ? null : props.pokemonData?.name));
 
 const cp = usePokemonCP(() =>
     props.showCP && !props.isPlaceholder && props.pokemonData

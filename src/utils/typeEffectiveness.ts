@@ -60,6 +60,10 @@ export const TYPE_EFFECTIVENESS: Record<PokemonType, TypeMatchups> = {
 
 const ALL_TYPES = Object.keys(TYPE_EFFECTIVENESS) as PokemonType[];
 
+export function isPokemonType(type: string): type is PokemonType {
+    return type in TYPE_EFFECTIVENESS;
+}
+
 export interface EffectivenessResult {
     /** Attacking types super effective (1.6x) against one of the defending types */
     single: PokemonType[];
