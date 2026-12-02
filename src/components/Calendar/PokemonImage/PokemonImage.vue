@@ -1,42 +1,45 @@
 <template>
     <div class="pokemon-item">
-        <!-- One tooltip for the sprite and its CP badge -->
-        <VTooltip class="pokemon-item-trigger" placement="top" :delay="{ show: 50, hide: 0 }" distance="8" :disabled="!showTooltip && !cp">
-            <div class="pokemon-container" :class="containerClass">
-                <SpriteEffectOverlay v-if="resolvedEffect" :effect="resolvedEffect" :animated="useAnimated" :egg-distance="eggDistance" />
+        <VTooltip placement="top" :delay="{ show: 50, hide: 0 }" distance="8" :disabled="!showTooltip && !cp">
+            <!-- One tooltip for the sprite and its CP badge. FloatingVue listens on each direct child, so a
+                 single wrapper keeps the gap between them from closing the tooltip. -->
+            <div class="pokemon-item-trigger">
+                <div class="pokemon-container" :class="containerClass">
+                    <SpriteEffectOverlay v-if="resolvedEffect" :effect="resolvedEffect" :animated="useAnimated" :egg-distance="eggDistance" />
 
-                <!-- Corner marker: the Super Mega shield (in front, like the in-game UI) or the Mega/Primal symbol (behind the sprite) -->
-                <div v-if="showShield" class="corner-badge-anchor">
-                    <div class="corner-badge">
-                        <img src="/images/icons/super-mega-shield.png" alt="Super Mega Raid shield" class="shield-icon" />
-                        <span v-if="shieldCount" class="shield-count">{{ shieldCount }}</span>
+                    <!-- Corner marker: the Super Mega shield (in front, like the in-game UI) or the Mega/Primal symbol (behind the sprite) -->
+                    <div v-if="showShield" class="corner-badge-anchor">
+                        <div class="corner-badge">
+                            <img src="/images/icons/super-mega-shield.png" alt="Super Mega Raid shield" class="shield-icon" />
+                            <span v-if="shieldCount" class="shield-count">{{ shieldCount }}</span>
+                        </div>
                     </div>
-                </div>
-                <div v-else-if="cornerSymbol" class="corner-badge-anchor behind-sprite">
-                    <div class="corner-badge">
-                        <img :src="cornerSymbol.src" :alt="cornerSymbol.alt" class="symbol-icon" />
+                    <div v-else-if="cornerSymbol" class="corner-badge-anchor behind-sprite">
+                        <div class="corner-badge">
+                            <img :src="cornerSymbol.src" :alt="cornerSymbol.alt" class="symbol-icon" />
+                        </div>
                     </div>
+
+                    <CircleHelpIcon v-if="isPlaceholder" class="placeholder-icon" :size="height" />
+                    <template v-else>
+                        <!-- Sprite download held off (see useSpriteLoading) -->
+                        <span v-if="!spritesEnabled" class="pokemon-icon deferred-sprite" :style="sizeStyle"></span>
+                        <img
+                            v-else-if="currentImageSrc && !hasError"
+                            :src="currentImageSrc"
+                            :alt="pokemonData?.name"
+                            class="pokemon-icon"
+                            :style="sizeStyle"
+                            @error="onImageError"
+                        />
+                        <BadgeQuestionMark v-else class="placeholder-icon" :size="height" />
+                    </template>
                 </div>
 
-                <CircleHelpIcon v-if="isPlaceholder" class="placeholder-icon" :size="height" />
-                <template v-else>
-                    <!-- Sprite download held off (see useSpriteLoading) -->
-                    <span v-if="!spritesEnabled" class="pokemon-icon deferred-sprite" :style="sizeStyle"></span>
-                    <img
-                        v-else-if="currentImageSrc && !hasError"
-                        :src="currentImageSrc"
-                        :alt="pokemonData?.name"
-                        class="pokemon-icon"
-                        :style="sizeStyle"
-                        @error="onImageError"
-                    />
-                    <BadgeQuestionMark v-else class="placeholder-icon" :size="height" />
-                </template>
+                <Transition name="slide-fade">
+                    <PokemonCPBadge v-if="cp" :cp="cp" />
+                </Transition>
             </div>
-
-            <Transition name="slide-fade">
-                <PokemonCPBadge v-if="cp" :cp="cp" />
-            </Transition>
 
             <template #popper>
                 <PokemonTooltipContent
@@ -209,7 +212,6 @@ function onImageError() {
     overflow: visible;
 }
 
-/* FloatingVue's trigger wrapper, holding the sprite and CP badge */
 .pokemon-item-trigger {
     display: flex;
     flex-direction: column;
