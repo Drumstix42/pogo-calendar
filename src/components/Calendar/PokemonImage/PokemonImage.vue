@@ -1,6 +1,7 @@
 <template>
     <div class="pokemon-item">
-        <VTooltip placement="top" :delay="{ show: 50, hide: 0 }" distance="8" :disabled="!showTooltip">
+        <!-- One tooltip for the sprite and its CP badge -->
+        <VTooltip class="pokemon-item-trigger" placement="top" :delay="{ show: 50, hide: 0 }" distance="8" :disabled="!showTooltip && !cp">
             <div class="pokemon-container" :class="containerClass">
                 <SpriteEffectOverlay v-if="resolvedEffect" :effect="resolvedEffect" :animated="useAnimated" :egg-distance="eggDistance" />
 
@@ -33,27 +34,14 @@
                 </template>
             </div>
 
+            <Transition name="slide-fade">
+                <PokemonCPBadge v-if="cp" :cp="cp" />
+            </Transition>
+
             <template #popper>
-                <div class="tooltip-text white-space-nowrap text-center">
-                    <template v-if="isPlaceholder">Unknown pokemon</template>
-                    <template v-else> {{ pokemonData?.name }}{{ !currentImageSrc || hasError ? ' (missing sprite)' : '' }} </template>
-                    <template v-if="shieldCount"
-                        ><br /><span class="fw-bold">{{ shieldCount }} shields to break</span></template
-                    >
-                </div>
+                <PokemonTooltipContent :title="tooltipTitle" :shield-count="shieldCount" :cp="cp" />
             </template>
         </VTooltip>
-
-        <Transition name="slide-fade">
-            <PokemonCPBadge
-                v-if="showCP && !isPlaceholder && pokemonData"
-                :pokemon-name="pokemonData.name"
-                :event-type="eventType"
-                :is-raid-hour-sub-event="isRaidHourSubEvent"
-                :is-spotlight-sub-event="isSpotlightSubEvent"
-                :is-max-battle="isMaxBattle"
-            />
-        </Transition>
     </div>
 </template>
 
@@ -61,6 +49,7 @@
 import { BadgeQuestionMark, CircleHelpIcon } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 
+import { usePokemonCP } from '@/composables/usePokemonCP';
 import { useSpriteLoading } from '@/composables/useSpriteLoading';
 import { SPRITE_EFFECTS } from '@/utils/eventPokemon';
 import type { PokemonImageData, SpriteEffect } from '@/utils/eventPokemon';
@@ -69,6 +58,7 @@ import { getEffectSymbol } from '@/utils/megaPrimalSymbols';
 import { getSprite256FallbackUrl, getSpriteFallbackUrl } from '@/utils/pokemonMapper';
 
 import PokemonCPBadge from './PokemonCPBadge.vue';
+import PokemonTooltipContent from './PokemonTooltipContent.vue';
 import SpriteEffectOverlay from './SpriteEffectOverlay.vue';
 
 interface Props {
@@ -118,6 +108,18 @@ const resolvedEffect = computed(() => {
 
 const isMaxBattle = computed(() => resolvedEffect.value === SPRITE_EFFECTS.DYNAMAX || resolvedEffect.value === SPRITE_EFFECTS.GIGANTAMAX);
 
+const cp = usePokemonCP(() =>
+    props.showCP && !props.isPlaceholder && props.pokemonData
+        ? {
+              pokemonName: props.pokemonData.name,
+              eventType: props.eventType,
+              isRaidHourSubEvent: props.isRaidHourSubEvent,
+              isSpotlightSubEvent: props.isSpotlightSubEvent,
+              isMaxBattle: isMaxBattle.value,
+          }
+        : null,
+);
+
 const sizeStyle = computed(() => ({ height: `${props.height}px`, width: `${props.height}px` }));
 
 const shieldCount = computed(() => props.pokemonData?.shieldCount);
@@ -148,6 +150,12 @@ const currentImageSrc = computed(() => {
 
 const hasError = computed(() => {
     return errorLevel.value >= imageSources.value.length;
+});
+
+const tooltipTitle = computed(() => {
+    if (props.isPlaceholder) return 'Unknown pokemon';
+    const missingSprite = !currentImageSrc.value || hasError.value ? ' (missing sprite)' : '';
+    return `${props.pokemonData?.name ?? ''}${missingSprite}`;
 });
 
 // Exhaustive over SpriteEffect, so a new effect fails type-check until it gets a class. Some are unstyled
@@ -185,8 +193,15 @@ function onImageError() {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 2px;
     overflow: visible;
+}
+
+/* FloatingVue's trigger wrapper, holding the sprite and CP badge */
+.pokemon-item-trigger {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
 }
 
 /* Slide-fade transition for CP badge */
