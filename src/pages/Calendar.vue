@@ -284,14 +284,19 @@ watch(
     { immediate: true },
 );
 
+// Set when a hide is confirmed, so the event detail drawer/tooltip closes too instead of leaving the user
+// looking at what they just hid.
+let clearSelectedEventOnHideClose = false;
+
 watch(
     () => hideEventModal.showModal.value,
     isOpen => {
         if (isOpen && hideEventModal.currentEvent.value && !hideEventId.value) {
             openHideEvent(hideEventModal.currentEvent.value.eventID);
         } else if (!isOpen && hideEventId.value) {
-            closeHideEvent();
+            closeHideEvent({ clearSelectedEvent: clearSelectedEventOnHideClose });
         }
+        clearSelectedEventOnHideClose = false;
     },
 );
 
@@ -343,6 +348,7 @@ const selectedEventIsSingleDay = computed(() => {
 // Event actions
 function handleHideByType(eventType: EventTypeKey) {
     hideEventTypeWithToast(eventType);
+    clearSelectedEventOnHideClose = true;
 }
 
 function handleHideById(eventId: string, eventName: string) {
@@ -350,6 +356,7 @@ function handleHideById(eventId: string, eventName: string) {
     if (event) {
         hideEventByIdWithToast(eventId, eventName, event);
     }
+    clearSelectedEventOnHideClose = true;
 }
 
 // Overlays: body-scroll lock + Escape handling

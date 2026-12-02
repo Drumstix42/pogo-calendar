@@ -281,9 +281,15 @@ export const useUrlSync = () => {
         });
     }
 
-    function closeHideEvent() {
+    // `clearSelectedEvent` drops the selected event in the same navigation - a separate `clearEvent()` right
+    // after would read the not-yet-updated route and put `hideEvent` back.
+    function closeHideEvent({ clearSelectedEvent = false } = {}) {
         const currentQuery = { ...route.query };
         delete currentQuery.hideEvent;
+        if (clearSelectedEvent) {
+            delete currentQuery.event;
+            delete currentQuery.eventDay;
+        }
         router.replace({ query: currentQuery });
     }
 
