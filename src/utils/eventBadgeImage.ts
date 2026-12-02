@@ -91,11 +91,17 @@ const POKEMON_BAND_OVERLAP = 38;
 const TOP_BAND_CORNER_RADIUS = 102;
 const TOP_BAND_OVERSIZE_SIZE = 26;
 
+export type BadgePokemonRows = 1 | 2 | 3;
+/** `fit`: each sprite fills its slot. `relative`: one shared scale, keeping the sprites' native size differences. */
+export type BadgeSpriteSizing = 'fit' | 'relative';
+
 export interface EventBadgeSpec {
     title: string;
     backgroundColor: string;
-    /** 1-3 Pokemon names, in display order */
+    /** Pokemon names, in display order */
     pokemonNames: string[];
+    /** How many rows the Pokemon are arranged in. Defaults to 1. */
+    pokemonRows?: BadgePokemonRows;
     /** The event's own image per Pokemon name (e.g. a costume), tried before the name's sprite */
     eventImageUrls?: Map<string, string>;
     /** Pre-formatted lines shown near the bottom (CP text or a custom caption) - 0-2 entries */
@@ -108,6 +114,10 @@ export interface EventBadgeSpec {
     spriteScale?: number;
     /** User nudge for the sprites (and their overlays), as a fraction of the sprite area's height - positive moves up. Defaults to 0. */
     spriteOffset?: number;
+    /** User multiplier on the distance between sprites, independent of their size. Defaults to 1. */
+    spriteSpacing?: number;
+    /** Defaults to `fit`. */
+    spriteSizing?: BadgeSpriteSizing;
 }
 
 interface ResolvedBadgePokemon {
@@ -378,6 +388,39 @@ interface PokemonSlotLayout {
 
 // Slight backoff from a full `object-fit: contain` fit
 const POKEMON_FILL_SCALE = 0.93;
+const POKEMON_ROW_GAP = -10;
+
+// Splits the Pokemon into rows as evenly as possible, top row first; leftovers go to the top rows
+// (5 in 2 → 3 + 2, 7 in 3 → 3 + 2 + 2). Never more rows than Pokemon.
+function splitIntoRows<T>(items: T[], rowCount: BadgePokemonRows): T[][] {
+    const count = Math.max(1, Math.min(rowCount, items.length));
+    const baseSize = Math.floor(items.length / count);
+    const extra = items.length % count;
+
+    const rows: T[][] = [];
+    let start = 0;
+    for (let rowIndex = 0; rowIndex < count; rowIndex++) {
+        const size = baseSize + (rowIndex < extra ? 1 : 0);
+        rows.push(items.slice(start, start + size));
+        start += size;
+    }
+    return rows;
+}
+
+interface PokemonLayoutOptions {
+    spriteScale: number;
+    spriteOffset: number;
+    /** Multiplier on the distance between sprite centers (both across and between rows); sprite size is unaffected. */
+    spriteSpacing: number;
+    spriteSizing: BadgeSpriteSizing;
+    rowCount: BadgePokemonRows;
+}
+
+// Fits the slot proportionally, same as `object-fit: contain` - no cap at native resolution, so the
+// sprite scales with the canvas instead of shrinking relative to everything around it.
+function getSlotFitScale(image: HTMLImageElement, slotWidth: number, slotHeight: number) {
+    return Math.min(slotWidth / image.width, slotHeight / image.height);
+}
 
 // Position/size only - overlays and icons are drawn in separate passes so every overlay sits behind
 // every icon, even where a neighboring Pokemon's overlay overlaps it.
@@ -385,31 +428,45 @@ function layOutPokemon(
     pokemon: ResolvedBadgePokemon[],
     areaTop: number,
     areaHeight: number,
-    spriteScale: number,
-    spriteOffset: number,
+    { spriteScale, spriteOffset, spriteSpacing, spriteSizing, rowCount }: PokemonLayoutOptions,
 ): PokemonSlotLayout[] {
+    const rows = splitIntoRows(pokemon, rowCount);
     const areaWidth = CANVAS_SIZE - PADDING * 2;
-    const slotWidth = areaWidth / pokemon.length;
+    // Every slot is sized off the fullest row, so sprites match across rows and a shorter row is centered.
+    const slotWidth = areaWidth / Math.max(...rows.map(row => row.length), 1);
+    // Rows are only as tall as their (width-limited) sprites need, so they don't drift apart with many per row.
+    const totalGap = POKEMON_ROW_GAP * (rows.length - 1);
+    const rowHeight = Math.min((areaHeight - totalGap) / rows.length, slotWidth);
+    const rowPitch = rowHeight + POKEMON_ROW_GAP;
     const fillScale = POKEMON_FILL_SCALE * spriteScale;
     // Sized off the slot rather than the sprite, so a wide sprite doesn't drag its overlay along with it.
-    const overlayBaseSize = Math.min(slotWidth, areaHeight) * fillScale;
+    const overlayBaseSize = Math.min(slotWidth, rowHeight) * fillScale;
+    // Sprite art comes at in-game relative sizes (Pikachu's icon is about half Venusaur's), so one shared
+    // scale - the one that fits the largest image - keeps those proportions instead of filling every slot.
+    const sharedScale = spriteSizing === 'relative' ? Math.min(...pokemon.map(({ image }) => getSlotFitScale(image, slotWidth, rowHeight))) : null;
 
-    return pokemon.map((resolved, index) => {
-        // Fits the slot proportionally, same as `object-fit: contain` - no cap at native resolution,
-        // so the sprite scales with the canvas instead of shrinking relative to everything around it.
-        const scale = Math.min(slotWidth / resolved.image.width, areaHeight / resolved.image.height) * fillScale;
-        const drawWidth = resolved.image.width * scale;
-        const drawHeight = resolved.image.height * scale;
-        const slotCenterX = PADDING + slotWidth * (index + 0.5);
+    // Positions spread out from the area's center, so spacing pulls everything in (or out) evenly.
+    const centerX = PADDING + areaWidth / 2;
+    const centerY = areaTop + areaHeight / 2 - spriteOffset * areaHeight;
 
-        return {
-            pokemon: resolved,
-            x: slotCenterX - drawWidth / 2,
-            y: areaTop + (areaHeight - drawHeight) / 2 - spriteOffset * areaHeight,
-            drawWidth,
-            drawHeight,
-            overlayBaseSize,
-        };
+    return rows.flatMap((row, rowIndex) => {
+        const rowCenterY = centerY + (rowIndex - (rows.length - 1) / 2) * rowPitch * spriteSpacing;
+
+        return row.map((resolved, index) => {
+            const scale = (sharedScale ?? getSlotFitScale(resolved.image, slotWidth, rowHeight)) * fillScale;
+            const drawWidth = resolved.image.width * scale;
+            const drawHeight = resolved.image.height * scale;
+            const slotCenterX = centerX + (index - (row.length - 1) / 2) * slotWidth * spriteSpacing;
+
+            return {
+                pokemon: resolved,
+                x: slotCenterX - drawWidth / 2,
+                y: rowCenterY - drawHeight / 2,
+                drawWidth,
+                drawHeight,
+                overlayBaseSize,
+            };
+        });
     });
 }
 
@@ -572,7 +629,13 @@ export async function generateEventBadge(spec: EventBadgeSpec): Promise<Blob | n
 
     const areaTop = topBandHeight - POKEMON_BAND_OVERLAP;
     const areaHeight = CANVAS_SIZE - bottomBandHeight + POKEMON_BAND_OVERLAP - areaTop;
-    const pokemonLayout = layOutPokemon(loadedPokemon, areaTop, areaHeight, spec.spriteScale ?? 1, spec.spriteOffset ?? 0);
+    const pokemonLayout = layOutPokemon(loadedPokemon, areaTop, areaHeight, {
+        spriteScale: spec.spriteScale ?? 1,
+        spriteOffset: spec.spriteOffset ?? 0,
+        spriteSpacing: spec.spriteSpacing ?? 1,
+        spriteSizing: spec.spriteSizing ?? 'fit',
+        rowCount: spec.pokemonRows ?? 1,
+    });
 
     if (titleLines.length > 0) {
         drawTopBandCollar(ctx, topBandHeight, TOP_BAND_COLOR);

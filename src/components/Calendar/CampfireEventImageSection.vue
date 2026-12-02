@@ -4,6 +4,20 @@
             <template #icon>
                 <Settings :size="18" />
             </template>
+            <!-- Sticky within the modal's scroll, so the preview stays in view while editing below it -->
+            <div class="event-image-preview-sticky">
+                <div class="event-image-preview">
+                    <img v-if="badgeImageUrl" :src="badgeImageUrl" alt="Generated event image" class="event-image-preview-img" />
+                    <span v-else class="text-muted small">{{ isGeneratingBadge ? 'Generating…' : 'No preview available' }}</span>
+                </div>
+            </div>
+            <div class="d-flex justify-content-center mb-3">
+                <a v-if="badgeImageUrl" :href="badgeImageUrl" :download="badgeImageFilename" class="btn btn-secondary btn-sm">
+                    <Download :size="14" class="me-1" />
+                    Download Image
+                </a>
+            </div>
+
             <div class="section-panel mb-0">
                 <div class="d-flex justify-content-between align-items-center">
                     <label class="form-label mb-0">Title</label>
@@ -13,24 +27,59 @@
                 <small class="text-muted d-block mb-3">Press Enter for a manual line break (up to {{ TITLE_MAX_LINES }} lines).</small>
 
                 <label class="form-label d-block">Image Pokémon</label>
-                <PokemonNameRow
-                    v-for="row in imagePokemonRows"
-                    :key="row.id"
-                    v-model="row.name"
-                    :has-event-sprite="eventImageUrls.has(row.name.trim())"
-                    class="mb-2"
-                    @remove="removeImageRow(row.id)"
-                />
-                <button
-                    type="button"
-                    class="btn btn-secondary btn-sm"
-                    :disabled="imagePokemonRows.length >= MAX_IMAGE_POKEMON"
-                    @click="addImageRow()"
-                >
+                <div ref="imageRowListEl">
+                    <PokemonNameRow
+                        v-for="row in imagePokemonRows"
+                        :key="row.id"
+                        v-model="row.name"
+                        v-model:visible="row.visible"
+                        :has-event-sprite="eventImageUrls.has(row.name.trim())"
+                        show-drag-handle
+                        :visibility-disabled="!row.visible && visibleRowCount >= MAX_IMAGE_SPRITES"
+                        :visibility-disabled-title="`Up to ${MAX_IMAGE_SPRITES} Pokémon can show in the image`"
+                        class="mb-2"
+                        @remove="removeImageRow(row.id)"
+                    />
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" :disabled="imagePokemonRows.length >= MAX_IMAGE_ROWS" @click="addPokemonRow">
                     <Plus :size="14" class="me-1" />
                     Add Pokémon
                 </button>
-                <small class="text-muted d-block mt-1">Up to {{ MAX_IMAGE_POKEMON }} Pokémon per image.</small>
+                <small class="text-muted d-block mt-1">
+                    Checked Pokémon appear in the image (up to {{ MAX_IMAGE_SPRITES }}), in list order. Drag the handles to reorder.
+                </small>
+
+                <label class="form-label small d-block mt-3 mb-1">Layout</label>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Pokémon layout">
+                    <button
+                        v-for="option in LAYOUT_OPTIONS"
+                        :key="option.value"
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        :class="{ active: imageLayout === option.value }"
+                        :aria-pressed="imageLayout === option.value"
+                        @click="imageLayout = option.value"
+                    >
+                        {{ option.label }}
+                    </button>
+                </div>
+                <small class="text-muted d-block mt-1">Auto uses 2 rows from {{ AUTO_TWO_ROWS_FROM }} Pokémon.</small>
+
+                <label class="form-label small d-block mt-3 mb-1">Sprite sizing</label>
+                <div class="btn-group btn-group-sm" role="group" aria-label="Sprite sizing">
+                    <button
+                        v-for="option in SPRITE_SIZING_OPTIONS"
+                        :key="option.value"
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        :class="{ active: spriteSizing === option.value }"
+                        :aria-pressed="spriteSizing === option.value"
+                        @click="spriteSizing = option.value"
+                    >
+                        {{ option.label }}
+                    </button>
+                </div>
+                <small class="text-muted d-block mt-1">Relative keeps in-game size differences (e.g. Pikachu smaller than Venusaur).</small>
 
                 <label for="campfireSpriteScale" class="form-label small d-block mt-3 mb-0">Sprite scale: {{ spriteScalePercent }}%</label>
                 <div class="range-with-default" :style="{ '--default-position': spriteScaleDefaultPosition }">
@@ -41,6 +90,20 @@
                         class="form-range"
                         :min="MIN_SPRITE_SCALE_PERCENT"
                         :max="MAX_SPRITE_SCALE_PERCENT"
+                        step="5"
+                    />
+                    <span class="range-default-tick" aria-hidden="true"></span>
+                </div>
+
+                <label for="campfireSpriteSpacing" class="form-label small d-block mt-2 mb-0">Sprite spacing: {{ spriteSpacingPercent }}%</label>
+                <div class="range-with-default" :style="{ '--default-position': spriteSpacingDefaultPosition }">
+                    <input
+                        id="campfireSpriteSpacing"
+                        v-model.number="spriteSpacingPercent"
+                        type="range"
+                        class="form-range"
+                        :min="MIN_SPRITE_SPACING_PERCENT"
+                        :max="MAX_SPRITE_SPACING_PERCENT"
                         step="5"
                     />
                     <span class="range-default-tick" aria-hidden="true"></span>
@@ -73,24 +136,14 @@
                 </small>
             </div>
         </CollapsibleSection>
-
-        <div class="d-flex flex-column align-items-center mt-3">
-            <div class="event-image-preview">
-                <img v-if="badgeImageUrl" :src="badgeImageUrl" alt="Generated event image" class="event-image-preview-img" />
-                <span v-else class="text-muted small">{{ isGeneratingBadge ? 'Generating…' : 'No preview available' }}</span>
-            </div>
-            <a v-if="badgeImageUrl" :href="badgeImageUrl" :download="badgeImageFilename" class="btn btn-secondary btn-sm mt-2">
-                <Download :size="14" class="me-1" />
-                Download Image
-            </a>
-        </div>
     </div>
 </template>
 
 <script setup lang="ts">
 import { Download, Plus, Settings } from '@lucide/vue';
 import { watchThrottled } from '@vueuse/core';
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { useSortable } from '@vueuse/integrations/useSortable';
+import { computed, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
 
 import { usePokemonRowList } from '@/composables/usePokemonRowList';
 import { useCampfireTemplateStore } from '@/stores/campfireTemplate';
@@ -98,7 +151,7 @@ import { useEventsStore } from '@/stores/events';
 import { usePokemonDataStore } from '@/stores/pokemonData';
 import { useRaidsStore } from '@/stores/raids';
 import { resolveCampfireEventPokemonImageUrls, resolveCampfireEventPokemonNames, shouldShowWeatherBoostedCP } from '@/utils/campfireEventText';
-import { CP_DIVIDER, TITLE_MAX_LINES, generateEventBadge } from '@/utils/eventBadgeImage';
+import { type BadgePokemonRows, type BadgeSpriteSizing, CP_DIVIDER, TITLE_MAX_LINES, generateEventBadge } from '@/utils/eventBadgeImage';
 import { SPRITE_EFFECTS, getEventSpriteEffect } from '@/utils/eventPokemon';
 import { type PogoEvent, getEventTypeInfo } from '@/utils/eventTypes';
 import { getHatchDayEggDistance } from '@/utils/hatchEgg';
@@ -121,19 +174,56 @@ const eventsStore = useEventsStore();
 const pokemonDataStore = usePokemonDataStore();
 const raidsStore = useRaidsStore();
 
-const MAX_IMAGE_POKEMON = 3;
+const MAX_IMAGE_ROWS = 20;
+// How many of the event's Pokemon are listed on open, and how many of those start checked.
+const MAX_SEEDED_ROWS = 10;
+const DEFAULT_VISIBLE_ROWS = 3;
+const MAX_IMAGE_SPRITES = 10;
 const MAX_IMAGE_CP_LINES = 2;
+
+type ImageLayout = 'auto' | BadgePokemonRows;
+const LAYOUT_OPTIONS: { value: ImageLayout; label: string }[] = [
+    { value: 'auto', label: 'Auto' },
+    { value: 1, label: '1 row' },
+    { value: 2, label: '2 rows' },
+    { value: 3, label: '3 rows' },
+];
+const AUTO_TWO_ROWS_FROM = 4;
+const SPRITE_SIZING_OPTIONS: { value: BadgeSpriteSizing; label: string }[] = [
+    { value: 'fit', label: 'Fit each' },
+    { value: 'relative', label: 'Relative' },
+];
 const MIN_SPRITE_SCALE_PERCENT = 25;
 const MAX_SPRITE_SCALE_PERCENT = 175;
 const DEFAULT_SPRITE_SCALE_PERCENT = 100;
 // 0-1 position of the default along the track, for the tick mark under the slider.
 const spriteScaleDefaultPosition = (DEFAULT_SPRITE_SCALE_PERCENT - MIN_SPRITE_SCALE_PERCENT) / (MAX_SPRITE_SCALE_PERCENT - MIN_SPRITE_SCALE_PERCENT);
 const MAX_SPRITE_OFFSET_PERCENT = 50;
+const MIN_SPRITE_SPACING_PERCENT = 50;
+const MAX_SPRITE_SPACING_PERCENT = 150;
+const DEFAULT_SPRITE_SPACING_PERCENT = 100;
+const spriteSpacingDefaultPosition =
+    (DEFAULT_SPRITE_SPACING_PERCENT - MIN_SPRITE_SPACING_PERCENT) / (MAX_SPRITE_SPACING_PERCENT - MIN_SPRITE_SPACING_PERCENT);
 
 const { rows: imagePokemonRows, addRow: addImageRow, removeRow: removeImageRow, setNames: setImagePokemonNames } = usePokemonRowList();
+
+// The list sits in a collapsible section, so it may not exist on mount - `watchElement` sets Sortable up when it appears.
+const imageRowListEl = useTemplateRef<HTMLElement>('imageRowListEl');
+useSortable(imageRowListEl, imagePokemonRows, { handle: '.drag-handle', animation: 150, watchElement: true });
+
+const visibleRowCount = computed(() => imagePokemonRows.value.filter(row => row.visible).length);
+
+// A new row starts checked, unless the image is already full.
+function addPokemonRow() {
+    addImageRow('', visibleRowCount.value < MAX_IMAGE_SPRITES);
+}
+
+const imageLayout = ref<ImageLayout>('auto');
+const spriteSizing = ref<BadgeSpriteSizing>('fit');
 const imageTitle = ref('');
 const imageCustomBottomText = ref('');
 const spriteScalePercent = ref(DEFAULT_SPRITE_SCALE_PERCENT);
+const spriteSpacingPercent = ref(DEFAULT_SPRITE_SPACING_PERCENT);
 // Positive moves the sprites up.
 const spriteOffsetPercent = ref(0);
 
@@ -148,10 +238,13 @@ const eventTypeName = computed(() => getEventTypeInfo(props.event.eventType).nam
 
 // Seeds every image field from the event's defaults (title, resolved Pokemon, cleared caption, slider defaults).
 function resetImageForm() {
-    setImagePokemonNames(resolveCampfireEventPokemonNames(props.event).slice(0, MAX_IMAGE_POKEMON));
+    setImagePokemonNames(resolveCampfireEventPokemonNames(props.event).slice(0, MAX_SEEDED_ROWS), DEFAULT_VISIBLE_ROWS);
+    imageLayout.value = 'auto';
+    spriteSizing.value = 'fit';
     imageTitle.value = eventTypeName.value;
     imageCustomBottomText.value = '';
     spriteScalePercent.value = DEFAULT_SPRITE_SCALE_PERCENT;
+    spriteSpacingPercent.value = DEFAULT_SPRITE_SPACING_PERCENT;
     spriteOffsetPercent.value = 0;
 }
 
@@ -166,10 +259,16 @@ watch(
 
 const imagePokemonNames = computed(() =>
     imagePokemonRows.value
+        .filter(row => row.visible)
         .map(row => row.name.trim())
         .filter(Boolean)
-        .slice(0, MAX_IMAGE_POKEMON),
+        .slice(0, MAX_IMAGE_SPRITES),
 );
+
+const imagePokemonRowCount = computed<BadgePokemonRows>(() => {
+    if (imageLayout.value !== 'auto') return imageLayout.value;
+    return imagePokemonNames.value.length >= AUTO_TWO_ROWS_FROM ? 2 : 1;
+});
 const eventImageUrls = computed(() => resolveCampfireEventPokemonImageUrls(props.event));
 const badgeBackgroundColor = computed(() => eventsStore.eventMetadata[props.event.eventID]?.color ?? '#333333');
 
@@ -255,12 +354,15 @@ async function regenerateBadge() {
             title: imageTitle.value,
             backgroundColor: badgeBackgroundColor.value,
             pokemonNames: imagePokemonNames.value,
+            pokemonRows: imagePokemonRowCount.value,
             eventImageUrls: eventImageUrls.value,
             bottomLines: imageBottomLines.value,
             defaultPokemonEffect: badgeDefaultEffect.value,
             eggDistance: badgeEggDistance.value,
             spriteScale: spriteScalePercent.value / 100,
             spriteOffset: spriteOffsetPercent.value / 100,
+            spriteSpacing: spriteSpacingPercent.value / 100,
+            spriteSizing: spriteSizing.value,
         });
 
         if (isUnmounted) return;
@@ -279,10 +381,24 @@ async function regenerateBadge() {
 // sliders or typing stays live without re-rendering the whole canvas on every tick/keystroke.
 // `trailing` guarantees a final render once input stops, so the preview always lands on the last value.
 regenerateBadge();
-watchThrottled([imageTitle, imagePokemonNames, imageBottomLines, badgeBackgroundColor, spriteScalePercent, spriteOffsetPercent], regenerateBadge, {
-    throttle: 100,
-    trailing: true,
-});
+watchThrottled(
+    [
+        imageTitle,
+        imagePokemonNames,
+        imagePokemonRowCount,
+        imageBottomLines,
+        badgeBackgroundColor,
+        spriteScalePercent,
+        spriteSpacingPercent,
+        spriteOffsetPercent,
+        spriteSizing,
+    ],
+    regenerateBadge,
+    {
+        throttle: 100,
+        trailing: true,
+    },
+);
 
 onBeforeUnmount(() => {
     isUnmounted = true;
@@ -335,6 +451,17 @@ onBeforeUnmount(() => {
     border-radius: 1px;
     background-color: var(--bs-secondary-color);
     pointer-events: none;
+}
+
+/* The modal body is the scroll container; the mostly-opaque background keeps the form underneath from competing with the preview. */
+.event-image-preview-sticky {
+    position: sticky;
+    top: -25px;
+    z-index: 2;
+    display: flex;
+    justify-content: center;
+    padding-block: 0.5rem;
+    background-color: color-mix(in srgb, var(--bs-body-bg) 90%, transparent);
 }
 
 .event-image-preview {
