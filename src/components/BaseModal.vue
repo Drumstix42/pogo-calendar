@@ -156,8 +156,11 @@ onBeforeUnmount(() => {
     box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15);
 }
 
+/* `min-height: 0` lets it shrink to the dialog's max-height so the body (not the backdrop) scrolls - a flex
+   item won't go below its content otherwise, and `max-height: 100%` can't resolve against a max-height-only parent. */
 .modal-backdrop.is-scrollable .modal-content {
     max-height: 100%;
+    min-height: 0;
     display: flex;
     flex-direction: column;
 }
