@@ -84,9 +84,11 @@ export default defineConfig({
     optimizeDeps: {
         include: ['vue', 'vue-router', '@lucide/vue', 'pinia'],
     },
+    dev: {
+        // `css` lets browser devtools trace styles back to their .vue/.scss file instead of an anonymous <style>
+        sourcemap: { js: true, css: true },
+    },
     css: {
-        // Lets browser devtools trace styles back to their .vue/.scss file instead of an anonymous <style>
-        devSourcemap: true,
         preprocessorOptions: {
             scss: {
                 silenceDeprecations: ['color-functions', 'global-builtin', 'import', 'if-function'],
