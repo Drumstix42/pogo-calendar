@@ -230,6 +230,8 @@ const POKEMINERS_URL_PREFIX = 'https://raw.githubusercontent.com/PokeMiners/pogo
 // PokeMiners' 256x256 extraction folder: newly-released assets sometimes land here before the standard icon folder.
 const POKEMINERS_256_PREFIX = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon%20-%20256x256/Addressable%20Assets/';
 const POKEMINERS_MIRROR_CDN = 'https://db.pokemongohub.net/images/ingame/normal/';
+// Legacy-named icons (`pokemon_icon_pm0150_00_pgo_a.png`) live outside the Addressable Assets folders.
+const POKEMINERS_LEGACY_PREFIX = 'https://raw.githubusercontent.com/PokeMiners/pogo_assets/master/Images/Pokemon/';
 
 function swapUrlBase(url: string, fromBase: string, toBase: string): string | null {
     if (!url.startsWith(fromBase)) return null;
@@ -248,11 +250,13 @@ export function getSpriteFallbackUrl(spriteUrl: string): string | null {
 const LEEKDUCK_ICON_PREFIX = 'https://cdn.leekduck.com/assets/img/pokemon_icons/';
 
 // LeekDuck's CDN sends no CORS headers, so a canvas can't draw its icons - PokeMiners hosts the same
-// filenames (e.g. costume `pm216.cHALLOWEEN_2025.icon.png`), sometimes only in its 256x256 folder.
+// filenames (e.g. costume `pm216.cHALLOWEEN_2025.icon.png`), sometimes only in its 256x256 folder, and
+// LeekDuck's legacy names (e.g. Clone `pokemon_icon_pm0025_00_pgo_copy2019.png`) in its legacy folder.
 export function getCanvasSafeLeekDuckIconUrls(iconUrl: string): string[] {
     return [
         swapUrlBase(iconUrl, LEEKDUCK_ICON_PREFIX, POKEMINERS_URL_PREFIX),
         swapUrlBase(iconUrl, LEEKDUCK_ICON_PREFIX, POKEMINERS_256_PREFIX),
+        swapUrlBase(iconUrl, LEEKDUCK_ICON_PREFIX, POKEMINERS_LEGACY_PREFIX),
     ].filter((url): url is string => url !== null);
 }
 

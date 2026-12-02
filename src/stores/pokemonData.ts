@@ -67,20 +67,22 @@ export const usePokemonDataStore = defineStore('pokemonData', () => {
     // Resolves regional/forme/parenthetical form wording to the data's "<name> <form>" order.
     // Shared by both search variants below; does not touch Mega/Gigantamax/Dynamax/Primal/Shadow prefixes.
     function resolveFormSearchName(pokemonName: string): string {
-        let searchName = pokemonName;
+        // Clones share the base species' stats and typing.
+        let searchName = pokemonName.replace(/^Clone\s+/i, '');
 
-        // Handle regional form prefixes: "Hisuian Braviary" → "Braviary Hisuian" (data stores name + form order).
+        // Handle regional (and other) form prefixes: "Hisuian Braviary" → "Braviary Hisuian" (data stores name + form order).
         // These forms have their own stats, so map the prefix to the data's form string.
-        const regionalPrefixMatch = searchName.match(/^(Alolan|Galarian|Hisuian|Paldean)\s+(.+)$/i);
-        if (regionalPrefixMatch) {
-            const REGIONAL_DATA_FORMS: Record<string, string> = {
+        const formPrefixDataMatch = searchName.match(/^(Alolan|Galarian|Hisuian|Paldean|Armored)\s+(.+)$/i);
+        if (formPrefixDataMatch) {
+            const PREFIX_DATA_FORMS: Record<string, string> = {
                 alolan: 'Alola',
                 galarian: 'Galarian',
                 hisuian: 'Hisuian',
                 paldean: 'Paldea',
+                armored: 'A',
             };
-            const basePokemonName = regionalPrefixMatch[2].trim();
-            searchName = `${basePokemonName} ${REGIONAL_DATA_FORMS[regionalPrefixMatch[1].toLowerCase()]}`;
+            const basePokemonName = formPrefixDataMatch[2].trim();
+            searchName = `${basePokemonName} ${PREFIX_DATA_FORMS[formPrefixDataMatch[1].toLowerCase()]}`;
         }
 
         // Handle form prefixes: "Origin Forme Dialga" → "Dialga Origin"
