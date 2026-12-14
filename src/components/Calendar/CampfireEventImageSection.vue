@@ -1,32 +1,44 @@
 <template>
     <div class="field-group">
+        <!-- Sticky within the modal's scroll, so the preview stays in view while editing below it -->
+        <div class="event-image-preview-sticky">
+            <div class="event-image-preview">
+                <img v-if="badgeImageUrl" :src="badgeImageUrl" alt="Generated event image" class="event-image-preview-img" />
+                <span v-else class="text-muted small">{{ isGeneratingBadge ? 'Generating…' : 'No preview available' }}</span>
+            </div>
+        </div>
+        <div class="d-flex justify-content-center mb-3">
+            <a v-if="badgeImageUrl" :href="badgeImageUrl" :download="badgeImageFilename" class="btn btn-secondary btn-sm">
+                <Download :size="14" class="me-1" />
+                Download Image
+            </a>
+        </div>
+
         <CollapsibleSection title="Configure Event Image" storage-key="campfireEventModal/image-pokemon" content-class="pt-2">
             <template #icon>
                 <Settings :size="18" />
             </template>
-            <!-- Sticky within the modal's scroll, so the preview stays in view while editing below it -->
-            <div class="event-image-preview-sticky">
-                <div class="event-image-preview">
-                    <img v-if="badgeImageUrl" :src="badgeImageUrl" alt="Generated event image" class="event-image-preview-img" />
-                    <span v-else class="text-muted small">{{ isGeneratingBadge ? 'Generating…' : 'No preview available' }}</span>
-                </div>
-            </div>
-            <div class="d-flex justify-content-center mb-3">
-                <a v-if="badgeImageUrl" :href="badgeImageUrl" :download="badgeImageFilename" class="btn btn-secondary btn-sm">
-                    <Download :size="14" class="me-1" />
-                    Download Image
-                </a>
-            </div>
-
             <div class="section-panel mb-0">
                 <div class="d-flex justify-content-between align-items-center">
-                    <label class="form-label mb-0">Title</label>
+                    <label class="form-label mb-0">Title Text</label>
                     <button type="button" class="btn btn-link btn-sm p-0" @click="resetImageForm">Reset all to default</button>
                 </div>
                 <textarea v-model="imageTitle" class="form-control mb-1" rows="2" placeholder="Event type"></textarea>
                 <small class="text-muted d-block mb-3">Press Enter for a manual line break (up to {{ TITLE_MAX_LINES }} lines).</small>
 
-                <label class="form-label d-block">Image Pokémon</label>
+                <label class="form-label d-block">Bottom Text</label>
+                <textarea
+                    v-model="imageCustomBottomText"
+                    class="form-control mb-1"
+                    rows="2"
+                    placeholder="Custom caption (overrides CP/bonus text)"
+                ></textarea>
+                <small class="text-muted d-block mb-3">
+                    Leave blank to auto-show Hundo CP per Pokémon (up to {{ MAX_IMAGE_CP_LINES }}) or event bonus text. With more than 2 Pokémon, type
+                    a caption as seen fit. Press Enter for a manual line break (up to {{ MAX_IMAGE_CP_LINES }} lines).
+                </small>
+
+                <label class="form-label d-block">Pokémon Sprites</label>
                 <div ref="imageRowListEl">
                     <PokemonNameRow
                         v-for="row in imagePokemonRows"
@@ -122,18 +134,6 @@
                     />
                     <span class="range-default-tick" aria-hidden="true"></span>
                 </div>
-
-                <label class="form-label d-block mt-3">Bottom Text</label>
-                <textarea
-                    v-model="imageCustomBottomText"
-                    class="form-control"
-                    rows="2"
-                    placeholder="Custom caption (overrides CP/bonus text)"
-                ></textarea>
-                <small class="text-muted d-block">
-                    Leave blank to auto-show Hundo CP per Pokémon (up to {{ MAX_IMAGE_CP_LINES }}) or event bonus text. With more than 2 Pokémon, type
-                    a caption as seen fit. Press Enter for a manual line break (up to {{ MAX_IMAGE_CP_LINES }} lines).
-                </small>
             </div>
         </CollapsibleSection>
     </div>
@@ -462,6 +462,7 @@ onBeforeUnmount(() => {
     justify-content: center;
     padding-block: 0.5rem;
     background-color: color-mix(in srgb, var(--bs-body-bg) 90%, transparent);
+    backdrop-filter: blur(2px);
 }
 
 .event-image-preview {
