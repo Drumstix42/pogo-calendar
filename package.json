@@ -5,7 +5,7 @@
     "type": "module",
     "description": "A web-based calendar for Pokemon GO events",
     "engines": {
-        "node": ">=24.22.1"
+        "node": ">=26.15.0"
     },
     "scripts": {
         "dev": "vite --host",
@@ -19,7 +19,7 @@
     },
     "dependencies": {
         "@jaames/iro": "5.5.2",
-        "@lucide/vue": "1.61.0",
+        "@lucide/vue": "1.91.0",
         "@vue/devtools-api": "8.2.1",
         "@vueuse/core": "15.1.0",
         "@vueuse/integrations": "15.1.0",
@@ -29,24 +29,24 @@
         "floating-vue": "5.4.0",
         "pinia": "4.1.0",
         "sortablejs": "1.15.7",
-        "vue": "3.5.46",
-        "vue-router": "5.4.0"
+        "vue": "3.5.47",
+        "vue-router": "5.7.1"
     },
     "devDependencies": {
         "@prettier/plugin-yuku": "0.0.3",
         "@trivago/prettier-plugin-sort-imports": "6.0.3",
-        "@types/node": "24.19.2",
+        "@types/node": "26.6.12",
         "@types/sortablejs": "1.15.9",
-        "@typescript-eslint/eslint-plugin": "8.71.0",
-        "@typescript-eslint/parser": "8.71.0",
-        "@vitejs/plugin-vue": "6.0.9",
-        "eslint": "10.11.0",
-        "eslint-plugin-vue": "10.11.1",
+        "@typescript-eslint/eslint-plugin": "8.75.0",
+        "@typescript-eslint/parser": "8.75.0",
+        "@vitejs/plugin-vue": "6.1.1",
+        "eslint": "10.17.0",
+        "eslint-plugin-vue": "10.13.0",
         "prettier": "3.10.1",
-        "sass": "1.108.2",
+        "sass": "1.109.0",
         "typescript": "6.0.3",
         "vite": "8.4.0",
-        "vue-eslint-parser": "10.4.1",
-        "vue-tsc": "3.3.14"
+        "vue-eslint-parser": "10.5.1",
+        "vue-tsc": "3.4.1"
     }
 }

@@ -14,7 +14,7 @@ const yukuWithImportSorting = {
 export default {
     arrowParens: 'avoid',
     bracketSpacing: true,
-    endOfLine: 'auto',
+    endOfLine: 'lf',
     printWidth: 150,
     semi: true,
     singleQuote: true,
