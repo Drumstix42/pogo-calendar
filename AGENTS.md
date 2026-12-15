@@ -329,6 +329,22 @@ months mounted for swiping, and they render sprites as same-size empty boxes unt
 their way (`provideSpriteLoading()` / `useSpriteLoading()` in `PokemonImage.vue`). Check this first
 when a calendar sprite looks "missing".
 
+### Regional Pokémon (`src/constants/regionalPokemon.ts`)
+
+Hand-maintained from Pokémon GO Hub's regional list (source + date in the file) — event pages don't reliably
+mark region locks, so the feed can't be the source. Entries are keyed by dex number + PokeMiners form code (the
+`POKEMON_FORM_MAP` codes, e.g. `fEAST_SEA`; no form = the whole species), with an area label and a `scope`
+(`hemisphere` / `region` / `subregion`). In dev, entries whose dex/form isn't in our Pokémon data log a warning.
+Look names up with `getRegionalPokemon()` (`src/utils/regionalPokemon.ts`); it returns `undefined` for worldwide
+forms, bare names of form-split species, and names with extra words ("Shadow Heracross"). Vivillon and
+biome-exclusive spawns are deliberately left out. `src/constants/miniorShowers.ts` records the yearly Minior
+Showers schedule for reference.
+
+`resolvePokemonForm()` (`src/utils/pokemonFormResolver.ts`) turns a feed/title name into dex + form code, tolerating
+the feed's inconsistent form wording ("Red Flower Flabébé", "Tatsugiri (Stretchy)", "Oricorio (Pom-Pom Style)",
+"Paldean Tauros (Aqua Breed)"). Only the regional lookup uses it so far; sprite resolution still goes through
+`parsePokemonNameAndSuffix()`.
+
 ---
 
 ## Stores (`src/stores/`)
