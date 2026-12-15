@@ -134,6 +134,7 @@
 <script setup lang="ts">
 import { ExternalLink } from '@lucide/vue';
 
+import { provideSpriteEventContext } from '@/composables/useRegionalPokemon';
 import { useTimelineEvent } from '@/composables/useTimelineEvent';
 import { useEventHighlightStore } from '@/stores/eventHighlight';
 import { useEventsStore } from '@/stores/events';
@@ -164,6 +165,8 @@ interface Emits {
 
 const props = defineProps<Props>();
 const emit = defineEmits<Emits>();
+
+provideSpriteEventContext(() => props.event);
 
 const eventsStore = useEventsStore();
 const eventHighlight = useEventHighlightStore();

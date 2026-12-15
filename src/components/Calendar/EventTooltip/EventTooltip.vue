@@ -177,6 +177,7 @@ import dayjs, { type Dayjs } from 'dayjs';
 import { computed, ref } from 'vue';
 
 import { useEventTooltip } from '@/composables/useEventTooltip';
+import { provideSpriteEventContext } from '@/composables/useRegionalPokemon';
 import { useScrollShadow } from '@/composables/useScrollShadow';
 import { useCalendarSettingsStore } from '@/stores/calendarSettings';
 import { getGroupedEvents } from '@/utils/eventGrouping';
@@ -208,6 +209,8 @@ const props = withDefaults(defineProps<Props>(), {
     showBottomLink: true,
     scrollable: true,
 });
+
+provideSpriteEventContext(() => props.event);
 
 const calendarSettings = useCalendarSettingsStore();
 

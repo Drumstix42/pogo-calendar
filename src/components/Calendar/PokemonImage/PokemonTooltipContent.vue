@@ -29,13 +29,24 @@
         <div v-if="showTypingLine" class="pokemon-tooltip-types">
             <PokemonTypeChip v-for="type in types" :key="type" :type="type" />
         </div>
+
+        <div v-if="regional" class="pokemon-tooltip-regional">
+            <div class="pokemon-tooltip-regional-header">
+                <Locate :size="13" :stroke-width="2.25" class="pokemon-tooltip-regional-icon" />
+                {{ normallyRegional ? 'Normally Regional' : 'Regional' }}
+            </div>
+            <div class="pokemon-tooltip-regional-area">{{ regional.area }}</div>
+            <div v-if="regional.note" class="pokemon-tooltip-regional-note">{{ regional.note }}</div>
+        </div>
     </div>
 </template>
 
 <script setup lang="ts">
+import { Locate } from '@lucide/vue';
 import { computed } from 'vue';
 
 import type { PokemonCPDisplay } from '@/composables/usePokemonCP';
+import type { RegionalPokemon } from '@/constants/regionalPokemon';
 import type { PokemonType } from '@/utils/typeEffectiveness';
 import { getWeatherBoosts } from '@/utils/weatherBoost';
 
@@ -50,6 +61,9 @@ interface Props {
     types?: PokemonType[];
     /** False for catches the game never weather boosts (egg hatches, Max Battles). */
     canWeatherBoost?: boolean;
+    regional?: RegionalPokemon;
+    /** The event lifts the region lock (a major event), so the area is where it normally spawns. */
+    normallyRegional?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -57,6 +71,8 @@ const props = withDefaults(defineProps<Props>(), {
     cp: null,
     types: () => [],
     canWeatherBoost: true,
+    regional: undefined,
+    normallyRegional: false,
 });
 
 const weatherBoosts = computed(() => (props.canWeatherBoost ? getWeatherBoosts(props.types) : []));
@@ -67,7 +83,7 @@ const standaloneWeatherBoosts = computed(() => (props.cp?.boosted ? [] : weather
 // No weather to list the types under, so show them on their own.
 const showTypingLine = computed(() => !props.canWeatherBoost && props.types.length > 0);
 
-const hasDetails = computed(() => Boolean(props.cp) || standaloneWeatherBoosts.value.length > 0 || showTypingLine.value);
+const hasDetails = computed(() => Boolean(props.cp) || standaloneWeatherBoosts.value.length > 0 || showTypingLine.value || Boolean(props.regional));
 </script>
 
 <style scoped>
@@ -95,6 +111,48 @@ const hasDetails = computed(() => Boolean(props.cp) || standaloneWeatherBoosts.v
 
 .pokemon-tooltip-shields {
     font-weight: 500;
+}
+
+/* Wraps, unlike the rest of the tooltip: some areas are a full sentence (e.g. Klefki's). */
+.pokemon-tooltip-regional {
+    display: grid;
+    justify-items: center;
+    gap: 2px;
+    max-width: 220px;
+    margin-inline: auto;
+    white-space: normal;
+}
+
+/* Same short rule as between the CP sections. */
+.pokemon-tooltip-regional::before {
+    content: '';
+    width: 24px;
+    height: 1px;
+    margin-bottom: 5px;
+    background-color: currentColor;
+    opacity: 0.35;
+}
+
+.pokemon-tooltip-regional-header {
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.75;
+}
+
+.pokemon-tooltip-regional-icon {
+    vertical-align: -3px;
+}
+
+.pokemon-tooltip-regional-area {
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.pokemon-tooltip-regional-note {
+    font-size: 0.65rem;
+    opacity: 0.7;
 }
 
 /* Pulled up against the name; the tooltip's 8px gap is for the CP sections. */

@@ -340,6 +340,12 @@ forms, bare names of form-split species, and names with extra words ("Shadow Her
 biome-exclusive spawns are deliberately left out. `src/constants/miniorShowers.ts` records the yearly Minior
 Showers schedule for reference.
 
+Sprites with a tooltip (`PokemonImage` `showTooltip`: event tooltip / detail panel, timeline cards, raids bar) get
+a target marker (bottom-right corner; bottom-left under the Hatch egg) and a "Regional" section at the bottom of the
+sprite tooltip (area, plus the note) via `useRegionalPokemon()`. Event views call `provideSpriteEventContext(event)`
+so sprites inside a major event (either variant) skip the marker — the event brings its regionals to every
+participant — and the tooltip section reads "Normally Regional".
+
 `resolvePokemonForm()` (`src/utils/pokemonFormResolver.ts`) turns a feed/title name into dex + form code, tolerating
 the feed's inconsistent form wording ("Red Flower Flabébé", "Tatsugiri (Stretchy)", "Oricorio (Pom-Pom Style)",
 "Paldean Tauros (Aqua Breed)"). Only the regional lookup uses it so far; sprite resolution still goes through

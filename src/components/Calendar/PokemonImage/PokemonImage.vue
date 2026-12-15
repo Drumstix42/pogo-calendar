@@ -20,6 +20,10 @@
                         </div>
                     </div>
 
+                    <span v-if="showRegionalMarker" class="regional-badge" aria-label="Regional Pokémon">
+                        <Locate :size="12" :stroke-width="2.5" />
+                    </span>
+
                     <CircleHelpIcon v-if="isPlaceholder" class="placeholder-icon" :size="height" />
                     <template v-else>
                         <!-- Sprite download held off (see useSpriteLoading) -->
@@ -48,6 +52,8 @@
                     :cp="cp"
                     :types="pokemonTypes"
                     :can-weather-boost="canWeatherBoost"
+                    :regional="regional"
+                    :normally-regional="!showRegionalMarker"
                 />
             </template>
         </VTooltip>
@@ -55,11 +61,12 @@
 </template>
 
 <script setup lang="ts">
-import { BadgeQuestionMark, CircleHelpIcon } from '@lucide/vue';
+import { BadgeQuestionMark, CircleHelpIcon, Locate } from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
 
 import { usePokemonCP } from '@/composables/usePokemonCP';
 import { usePokemonTypes } from '@/composables/usePokemonTypes';
+import { useRegionalPokemon } from '@/composables/useRegionalPokemon';
 import { useSpriteLoading } from '@/composables/useSpriteLoading';
 import { SPRITE_EFFECTS } from '@/utils/eventPokemon';
 import type { PokemonImageData, SpriteEffect } from '@/utils/eventPokemon';
@@ -123,6 +130,11 @@ const canWeatherBoost = computed(() => !isMaxBattle.value && resolvedEffect.valu
 
 // Only read by the tooltip content, so the stats lookup runs when a tooltip opens.
 const pokemonTypes = usePokemonTypes(() => (props.isPlaceholder ? null : props.pokemonData?.name));
+
+// Only sprites with a tooltip (the detail views) are marked, since the tooltip explains the marker.
+const { regional, showMarker: showRegionalMarker } = useRegionalPokemon(() =>
+    props.showTooltip && !props.isPlaceholder ? props.pokemonData?.name : null,
+);
 
 const cp = usePokemonCP(() =>
     props.showCP && !props.isPlaceholder && props.pokemonData
@@ -338,6 +350,24 @@ function onImageError() {
     text-shadow:
         0 1px 2px rgba(0, 0, 0, 0.9),
         0 -1px 2px rgba(0, 0, 0, 0.9);
+}
+
+.regional-badge {
+    position: absolute;
+    bottom: 0;
+    right: 0;
+    z-index: 3;
+    display: flex;
+    line-height: 0;
+    color: var(--bs-secondary-color);
+    opacity: 0.7;
+    filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.25));
+}
+
+/* The Hatch egg sits behind the sprite's bottom-right */
+.has-hatch-effect .regional-badge {
+    right: auto;
+    left: 0;
 }
 
 .placeholder-icon {
