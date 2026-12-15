@@ -289,6 +289,11 @@ export function parsePokemonNameAndSuffix(pokemonNameString: string): { pokemonN
             pokemonFormName = pokemonFormName.replace(/\s+drive$/i, '');
         }
 
+        // Special handling for Minior cores - "Red Core" is the core form, sprite slug "red"
+        if (baseName.toLowerCase() === 'minior' && pokemonFormName.endsWith(' core')) {
+            pokemonFormName = pokemonFormName.replace(/\s+core$/i, '');
+        }
+
         // Map verbose form names to their short sprite slug equivalents
         const FORM_NAME_OVERRIDES: Record<string, string> = {
             'dawn wings': 'dawnwings',

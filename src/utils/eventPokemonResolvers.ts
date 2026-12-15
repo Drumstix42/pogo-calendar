@@ -222,6 +222,7 @@ export function getSpawnImages(spawns: PokemonBoss[], options?: PokemonImageOpti
             return {
                 name: spawn.name,
                 imageUrl: parsed ? resolveNamedPokemonImage(spawn.name, parsed, options, fallbackImage) : fallbackImage,
+                fallbackImageUrl: fallbackImage,
             };
         });
 }
